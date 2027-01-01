@@ -1,0 +1,55 @@
+<main class="container docs knowledge-guide" id="main">
+<aside class="side">
+  <p class="mini-label">Code Mode MCP</p>
+  <a href="#start">Overview</a><a href="#index">Explore the data</a><a href="#query">Try a query</a><a href="#server">Run the server</a><a href="#client">Connect a client</a><a href="#adapt">Use your own index</a>
+  <p class="mini-label">Resources</p><a href="/guide#install">Build Caldril @i(ArrowRight)</a><a href="/knowledge-mcp.zip" download>Starter project @i(Download)</a>
+</aside>
+<article class="prose" id="start">
+  <div class="mini-label">Project tutorial</div>
+  <h1>Find rules with no linked test</h1>
+  <p class="lead">Use TypeScript to find rules that have code but no link to a test. Try the query in your browser, then build a local server so a coding agent can run it too.</p>
+  <div class="row"><a class="btn primary" href="#query">@i(Play) Try the query</a><a class="btn" href="/knowledge-mcp.zip" download>@i(Download) Download starter</a></div>
+  <section id="index">
+    <h2>Connect the rules to the code</h2>
+    <p>These four fictional rules form a snapshot, a saved copy of the data at one point in time. Each row lists the code and test files linked to a rule.</p>
+    <div class="table-box"><table><thead><tr><th>Rule</th><th>Implementation</th><th>Test link</th></tr></thead><tbody>
+      <tr><td>VM-DEMO-01</td><td>load.cpp</td><td>load.test</td></tr>
+      <tr><td>VM-DEMO-02</td><td>run.cpp</td><td>None</td></tr>
+      <tr><td>VM-DEMO-03</td><td>None</td><td>None</td></tr>
+      <tr><td>UI-DEMO-01</td><td>menu.ts</td><td>None</td></tr>
+    </tbody></table></div>
+    <p>Start with the three rules whose names begin with <code>VM-</code>. The first has a test link. The third has no code. That leaves <code>VM-DEMO-02</code>. A test for <code>run.cpp</code> might exist even though the snapshot has no link to it.</p>
+    <details class="fold"><summary>Read the sample data and API in kn.ts</summary><div class="snippet"><div>kn.ts<button>@i(Copy) Copy</button></div><pre>@file(kn.ts)</pre></div></details>
+  </section>
+  <section id="query">
+    <h2>Run a query in your browser</h2>
+    <p>Select <strong>Compile &amp; run</strong> to find the rule. Then try the second exercise to count the matches across all four rules. Select <strong>kn.ts</strong> to see the data that both exercises use.</p>
+    @box
+  </section>
+  <section id="server">
+    <h2>Run the local MCP server</h2>
+    <p>The Model Context Protocol (MCP) lets an agent call tools on your server. With Code Mode, the agent writes a short program to answer a question. The server runs it with Caldril and sends back the results.</p>
+    <p>The starter project provides two tools. <code>kn_describe</code> lists the functions the agent can use and gives it an example query. <code>kn_execute</code> compiles and runs a query against the snapshot.</p>
+    <p>Install Node.js 24 and <a href="/guide#install">build the Caldril tools</a>. Put <code>caldril-compile</code> and <code>caldril-run</code> on your PATH, or set <code>CALDRIL_COMPILE</code> and <code>CALDRIL_RUN</code> to their full executable paths.</p>
+    <p><a href="/knowledge-mcp.zip" download>Download the starter ZIP</a> and extract it. Open a terminal in the folder that contains <code>knowledge-mcp</code>. Run these commands.</p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>cd knowledge-mcp
+npm ci
+node check.mjs --describe-only
+npm test</pre></div>
+    <p>The first check finds both tools and calls <code>kn_describe</code>. The second check calls <code>kn_execute</code> and checks the returned row.</p>
+    <div class="snippet"><div>Expected response</div><pre>{"snapshot":"demo-v1","output":[{"rule":"VM-DEMO-02","files":["run.cpp"]}]}</pre></div>
+    <details class="fold"><summary>Inspect the request handler</summary><div class="snippet"><div>server.mjs<button>@i(Copy) Copy</button></div><pre>@file(server.mjs)</pre></div></details>
+  </section>
+  <section id="client">
+    <h2>Connect a client</h2>
+    <p>In a client that supports MCP over standard input and output, set the command to <code>node</code> and the argument to the absolute path of <code>server.mjs</code>. The client needs access to the same tool paths as your terminal.</p>
+    <p>Ask it to call <code>kn_describe</code>, show you its query for review, and use <code>kn_execute</code> only after you approve it.</p>
+  </section>
+  <section id="adapt">
+    <h2>Use your own index</h2>
+    <p>Run this teaching server on your own computer. Only run queries you trust. Keep the server off the public internet. Each query can use up to 4,000 characters and one million instruction units. The server returns up to 20 rows and 16 KiB of output.</p>
+    <p>When you replace the example data, give each snapshot a unique ID. Keep the same ID for each rule across snapshots. Include only data the reader can access. Return the snapshot ID with every result so readers can check it later.</p>
+    <a class="arrow-link" href="/guide#host">Review host permissions @i(ArrowRight)</a>
+  </section>
+</article>
+</main>

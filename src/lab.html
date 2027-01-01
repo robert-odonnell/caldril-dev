@@ -1,0 +1,86 @@
+<section class="lab" aria-busy="true" aria-label="Interactive TypeScript playground" data-tool="@worker" data-mode="@mode" data-parent="@com" data-size="@size">
+  <div class="tray">
+    <div class="example-nav" aria-label="Examples"></div>
+    <label class="example-picker">@i(Files)<select aria-label="Choose an example" disabled data-init></select>@i(ChevronDown)</label>
+    <div class="tools">
+      <button class="icon-button" id="reset" title="Reset this example" aria-label="Reset this example" disabled data-init>@i(RotateCcw)</button>
+      <button class="icon-button" id="share" title="Share a link to this program" aria-label="Share a link to this program" disabled data-init>@i(Link2)</button>
+    </div>
+  </div>
+  <div class="exercise" hidden>
+    <div class="task"><div><span class="mini-label" id="lesson-count"></span><p id="goal"></p></div>
+      <details><summary>@i(Lightbulb) Hint</summary><div class="hint"></div></details>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="source-pane">
+      <div class="bar">
+        <span class="filename"><span class="ts">TS</span><span id="filename">@filename</span></span>
+        <button id="fixture" class="file-button" aria-pressed="false" hidden>@i(FileCode) kn.ts</button>
+        <div class="tools">
+          <select id="level" aria-label="Caldril compiler level" aria-describedby="level-purpose" title="Choose how strictly Caldril checks your code" disabled data-init>
+            <option value="2">Caldril level 2</option>
+            <option value="3">Caldril level 3</option>
+            <option selected value="4">Caldril level 4</option>
+          </select>
+          <span class="sr" id="level-purpose">A higher number adds more checks before the program runs. The default is 4.</span>
+          <button type="button" class="icon-button" id="level-help" title="Compare Caldril levels" aria-label="Compare Caldril compiler levels" aria-haspopup="dialog" aria-controls="level-dialog" disabled data-init>@i(Info)</button>
+          <button class="icon-button" id="copy-code" title="Copy source" aria-label="Copy source" disabled data-init>@i(Copy)</button>
+        </div>
+      </div>
+      <div class="editor-area"><div id="editor" aria-label="Source pane"><pre id="starter"><code>@starter</code></pre></div><pre id="fixture-source" tabindex="0" hidden></pre></div>
+    </div>
+    <div class="result-pane">
+      <div class="bar"><span class="label">@i(SquareTerminal) Output</span>
+        <span class="run-state" data-state="working">Loading editor…</span>
+        <div class="tools"><button class="icon-button" id="copy-output" disabled title="Copy output" aria-label="Copy output">@i(Copy)</button></div>
+      </div>
+      <div class="console" role="region" tabindex="0" aria-label="Output">
+        <div class="waiting"><span class="prompt-sign">›</span> <span class="prompt">Preparing the editor…</span><i></i></div>
+        <div class="loader" hidden><span class="spinner"></span><span id="phase"></span></div>
+        <span class="run-summary" hidden></span>
+        <pre id="stdout" hidden></pre>
+        <details class="error-details" hidden><summary>Technical details</summary><pre id="stderr" hidden></pre></details>
+        <div class="issues"></div>
+      </div>
+      <div class="measurements" hidden><div><span id="ms"></span><span id="instructions"></span></div>
+        <button id="download" title="Download the compiled program (.rmod)" disabled data-init>@i(Download)<span id="bytes"></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="control-bar">
+    <div class="settings">
+      <label class="grant"><input id="grant" type="checkbox" checked disabled data-init><span class="switch"></span>Console access</label>
+      <label class="budget">Instruction limit <input type="number" id="budget" value="1000000" min="0" max="1000000" inputmode="numeric" required step="1" disabled data-init></label>
+    </div>
+    <div class="run-tools">
+      <button class="compile-button" id="build-only" disabled data-init>@i(Hammer) Compile only</button>
+      <button class="btn primary" id="run" disabled data-init>@i(Play)<span>Compile &amp; run</span><kbd></kbd></button>
+      <button class="btn stop" id="stop" hidden>@i(Square) Stop</button>
+    </div>
+  </div>
+  <div class="coach" hidden>
+    <div id="check-heading" aria-live="polite"></div>
+    <div class="quiz" hidden><h3 id="question"></h3><div class="answers"></div>
+      <p id="feedback" role="status"></p><button id="advance" class="btn" hidden><span>Next exercise</span> @i(ArrowRight)</button>
+    </div>
+  </div>
+  <div class="sr" id="announcer" role="status"></div>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Turn on JavaScript to edit, compile and run this example in your browser.</noscript>
+</section>
+<dialog id="level-dialog" aria-labelledby="level-title">
+  <div class="row">
+    <h2 id="level-title">Which Caldril level should I use?</h2>
+    <button type="button" class="icon-button" aria-label="Close level guide">@i(X)</button>
+  </div>
+  @levels
+  <p>You set console access and the instruction limit separately.</p>
+  <a class="arrow-link" href="/guide#levels" target="_blank" rel="noopener">Try the same code at each Caldril level @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
+</dialog>
+<dialog id="share-box" aria-labelledby="share-title">
+  <form method="dialog"><div class="row"><h2 id="share-title">Share program</h2><button class="icon-button" aria-label="Close" disabled data-init>@i(X)</button></div></form>
+  <p id="share-info"></p>
+  <textarea rows="4" readonly aria-label="Text to copy"></textarea>
+  <button id="copy-link" class="btn primary" disabled data-init>@i(Copy) Copy</button>
+</dialog>

@@ -1,0 +1,1 @@
+{"name":"caldril-knowledge-demo","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node check.mjs"},"dependencies":{"@modelcontextprotocol/sdk":"1.32.3","zod":"3.25.76"}}

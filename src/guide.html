@@ -1,0 +1,153 @@
+<main class="container docs" id="main">
+<aside class="side">
+  <p class="mini-label">Getting started</p>
+  <a href="#start">Try it in your browser</a>
+  <a href="#install">Build from source</a>
+  <a href="#first">Run a program</a>
+  <a href="#host">Permissions &amp; limits</a>
+  <a href="#levels">Caldril levels</a>
+  <a href="#rules">Common errors</a>
+  <a href="#agents">Rules for coding agents</a>
+  <a href="#embed">Use Caldril in your app</a>
+  <p class="mini-label">Reference</p>
+  <a href="#trace">Trace a promise</a>
+  <a href="#tools">Command-line tools</a>
+  <a href="#source">Repositories</a>
+  <a href="@github/tree/main/spec">Specification @i(ArrowUpRight)</a>
+</aside>
+<article class="prose" id="start">
+  <div class="mini-label">Developer guide</div>
+  <h1>Run TypeScript with Caldril</h1>
+  <p class="lead">Caldril turns your TypeScript code into instructions for its virtual machine (VM). The app that runs the VM decides what your program can do. You can try it here without installing anything.</p>
+  <p>Open the example below and select <strong>Compile &amp; run</strong>. The program prints <strong>Hello from Caldril</strong> in the Output pane.</p>
+  <div class="snippet"><div>hello.ts<button>@i(Copy) Copy</button></div><pre>console.log(<span>"Hello from Caldril"</span>);</pre></div>
+  <p>Turn off <strong>Console access</strong> and run the same code again. You’ll see <strong>Access denied</strong>. The playground took away the program’s permission to print.</p>
+  <div class="row"><a class="btn primary" href="/?example=1">@i(Play) Open example</a><a class="btn" href="/tutorials">Try the exercises @i(ArrowRight)</a></div>
+  <section id="install">
+    <h2>Build Caldril on your computer</h2>
+    <p>Install Git, PowerShell 7, Node.js 24, the .NET 10 SDK (10.0.400 or later in the 10.0 series), CMake 3.25 or later and Ninja. Choose your operating system to see the remaining steps.</p>
+    <div class="mode platform"><button data-os="linux" aria-pressed="true">@i(Terminal) Linux</button><button data-os="windows" aria-pressed="false">@i(Monitor) Windows</button></div>
+    <p data-platform="linux">On Ubuntu 24.04, install GCC 15 (<code>g++-15</code>). Run these commands in Bash. The <code>wasm-tools</code> package lets the build create the browser tools too.</p>
+    <p data-platform="windows" hidden>Install Visual Studio 18 with the Visual C++ tools. Open Developer PowerShell for Visual Studio and run these commands.</p>
+    <p class="note">@i(Info)<span>Use a fresh copy of the repository. The build script replaces the <code>bin</code> folder. Stay in <code>caldril-system</code> for the next steps.</span></p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div>
+      <pre data-platform="linux">git clone --recurse-submodules https://github.com/robert-odonnell/caldril-system.git
+cd caldril-system
+dotnet workload install wasm-tools
+bash eng/build-linux.sh --configuration Release</pre>
+      <pre data-platform="windows" hidden>git clone --recurse-submodules https://github.com/robert-odonnell/caldril-system.git
+cd caldril-system
+pwsh -NoProfile -File .\eng\build-windows.ps1 -Configuration Release</pre>
+    </div>
+    <p>Check the <a href="@github#toolchains">required software versions</a> if the build fails.</p>
+  </section>
+  <section id="first">
+    <h2>Run the family tree example</h2>
+    <p>The <a href="@github/blob/main/examples/familytree.ts">family tree example</a> counts people and generations in the Byron–Lovelace family. The first command builds the program using <a href="#levels">Caldril level 4</a>. The second runs it with permission to print.</p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>./bin/caldril-compile examples/familytree.ts --level 4
+./bin/caldril-run examples/familytree.rmod --allow console:write</pre></div>
+    <p>Check the last three lines of output.</p>
+    <div class="snippet"><div>Console</div><pre>people: 6
+generations: 4
+earliest birth: 1788</pre></div>
+    <p>The compiler saves each library as an object file (<code>.rhil</code>). It combines the library code your program needs with your code in one module (<code>.rmod</code>). Once you have that file, you only need the Caldril VM to run it.</p>
+  </section>
+  <section id="host">
+    <h2>Set permissions and an instruction limit</h2>
+    <p>The app that runs your program is called the <strong>host</strong>. The host chooses which services the program can use each time it runs. For example, <code>--allow console:write</code> lets the family tree program print. Leave that option out to see what happens when the program tries to print without permission.</p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>./bin/caldril-run examples/familytree.rmod --allow console:write --max-instructions 1000000</pre></div>
+    <p>The instruction limit controls how much work the VM can do. Each instruction costs one or more units. Some operations cost more when they process more data. The time a program takes can vary from one computer to another.</p>
+    <p>Replace <code>1000000</code> with <code>0</code> and run the command again. The VM stops before the first instruction.</p>
+    <a class="arrow-link" href="/?example=3">Try an instruction limit in the playground @i(ArrowRight)</a>
+  </section>
+  <section id="levels">
+    <h2>Choose a Caldril compiler level</h2>
+    @levels
+    <p>In the playground, use the <strong>Caldril level</strong> menu above the code. On the command line, use <code>--level 2</code>, <code>--level 3</code> or <code>--level 4</code>. If a check fails, Caldril shows an error and stops. It never switches levels on its own.</p>
+    <p>Your app sets <a href="#host">permissions and the instruction limit</a> separately. Changing the Caldril level leaves both settings in place.</p>
+    <h3>Compare the same program at three levels</h3>
+    <p>This function returns the first score. If there are no scores, <code>?? 0</code> gives it a value of zero.</p>
+    <div class="snippet"><div>scores.ts<button>@i(Copy) Copy</button></div><pre>@scores</pre></div>
+    <a class="btn primary" href="/?example=@exampleIndex" target="_blank" rel="noopener">@i(Play) Try the scores example @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
+    <ol>
+      <li>At <strong>Caldril level 4</strong>, select <strong>Compile &amp; run</strong>. The program prints <code>42</code>.</li>
+      <li>Remove <code>?? 0</code> and run the program again. Caldril now asks you to handle a missing score.</li>
+      <li>Keep your edit. Choose <strong>Caldril level 3</strong> and run the program. The VM checks the array as it runs. The first score exists, so the program prints <code>42</code>.</li>
+      <li>Change <code>const</code> to <code>var</code> and run the program again. Caldril asks for <code>let</code> or <code>const</code>.</li>
+      <li>Choose <strong>Caldril level 2</strong> and run the same code. Caldril accepts <code>var</code> and the program prints <code>42</code>.</li>
+    </ol>
+    <p>To try an empty list, change <code>[42]</code> to <code>[]</code>. Run the edited code at Caldril level 2 or 3. The program stops when it tries to read the missing score. Put <code>?? 0</code> back and run it again. Now the program prints <code>0</code>.</p>
+    <p>Choose <strong>Reset this example</strong> to restore the original code and Caldril level 4.</p>
+  </section>
+  <section id="rules">
+    <h2>Fix common compile errors</h2>
+    <p>These examples show which Caldril levels reject each line and how you can fix it.</p>
+    <div class="table-box"><table class="fixes">
+      <thead><tr><th scope="col">Caldril levels</th><th scope="col">Code Caldril rejects</th><th scope="col">What to write instead</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span>Caldril levels </span>2, 3 and 4</th><td><code>total == 10</code></td><td><code>total === 10</code></td></tr>
+        <tr><th scope="row"><span>Caldril levels </span>2, 3 and 4</th><td><code>for (const key in stock)</code></td><td><code>for (const key of Object.keys(stock))</code></td></tr>
+        <tr><th scope="row"><span>Caldril levels </span>3 and 4</th><td><code>var total = 10</code></td><td><code>let total = 10</code></td></tr>
+        <tr><th scope="row"><span>Caldril level </span>4</th><td><code>return scores[0]</code></td><td><code>return scores[0] ?? 0</code></td></tr>
+        <tr><th scope="row"><span>Caldril level </span>4</th><td><code>console.log(name!)</code></td><td><code>console.log(name ?? "Guest")</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Choose a default only when it makes sense for your program. If a missing score means someone has yet to play, you might want to show a message instead of recording a zero.</p>
+    <a class="arrow-link" href="https://github.com/robert-odonnell/caldril-compiler/blob/main/src/csharp/Caldril.Hil/Bans.txt">Read the compiler’s list of rules @i(ArrowUpRight)</a>
+  </section>
+  <section id="agents">
+    <h2>Give a coding agent the Caldril rules</h2>
+    <p>Choose the Caldril level your project uses. Copy these instructions into your request and tell the agent what the program should do. The compiler checks the final code.</p>
+    <div class="snippet agent-rules">
+      <div><select id="agent-level" aria-label="Caldril level for the coding agent"><option value="4">Caldril level 4</option><option value="3">Caldril level 3</option><option value="2">Caldril level 2</option></select><button aria-label="Copy instructions for the coding agent">@i(Copy) Copy</button></div>
+      @agentRules
+    </div>
+    <p>To try a project with a coding agent, <a href="/knowledge">build a server that finds rules with no linked test</a>.</p>
+  </section>
+  <section id="embed">
+    <h2>Run TypeScript inside your app</h2>
+    <p>Choose the tools for your app. Give each program access to the services it needs. Check the exit code and any error messages when the program finishes.</p>
+    <div class="listing">
+      <a href="https://github.com/robert-odonnell/caldril-vm"><b>C++ host interface</b><span>Load a module and let it call services in your app.</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-vm/tree/main/hosting/dotnet"><b>.NET hosting</b><span>Run a Caldril module from a .NET app.</span>@i(ArrowUpRight)</a>
+      <a href="@github/blob/main/eng/build-wasm.sh"><b>WebAssembly</b><span>Build the compiler and VM used by this playground.</span>@i(ArrowUpRight)</a>
+    </div>
+  </section>
+  <section id="trace">
+    <h2>Follow a value through a promise</h2>
+    <p>This example stores the number <code>12</code> under the key <code>north</code> in a <code>Map</code>. When the promise resolves, the function inside <code>then</code> reads that number and prints it.</p>
+    <div class="snippet"><div>maptrace.ts<button>@i(Copy) Copy</button></div><pre>const counts = new Map&lt;string, number&gt;();
+counts.set(<span>"north"</span>, 12);
+
+const pending = Promise.resolve(counts);
+const wider: Promise&lt;ReadonlyMap&lt;string, number | string&gt;&gt; =
+  pending;
+
+await wider.then(result =&gt; console.log(result.get(<span>"north"</span>)));</pre></div>
+    <p>You can <a href="/?example=4">edit the example</a> or replay the recorded run in Explorer. Choose <a href="/explorer#diff">Pass diff</a> to compare two stages of compilation. Choose <a href="/explorer#verifier">Verifier</a> to see how the VM checked the instructions before it ran them.</p>
+    <ol class="journey"><li><b>9</b>Create the Map.</li><li><b>245</b>Wait for the promise.</li><li><b>263</b>Free the memory used by a temporary object.</li><li><b>409</b>Print 12.</li></ol>
+    <a class="btn" href="/explorer#execution">@i(StepForward) Replay the 443 steps</a>
+  </section>
+  <section id="tools"><h2>Command-line tools</h2>
+    <dl class="reference">
+      <dt>caldril-compile</dt><dd>Compile a TypeScript file or project into a module or a library.</dd>
+      <dt>caldril-index</dt><dd>Index source files and inspect library declarations.</dd>
+      <dt>caldril-run</dt><dd>Run a module with the permissions and instruction limit you choose.</dd>
+      <dt>caldril-debug</dt><dd>Launch the interactive debugger or debug adapter.</dd>
+      <dt>caldril-disassemble</dt><dd>List the instructions and data in a compiled program.</dd>
+      <dt>caldril-trace</dt><dd>Run a module and list each instruction as the VM runs it.</dd>
+    </dl>
+  </section>
+  <section id="source"><h2>Source repositories</h2>
+    <p>Download <strong>caldril-system</strong> to get versions of all the components that work together. You can also read the code for each component separately.</p>
+    <div class="listing">
+      <a href="@github"><b>caldril-system</b><span>Builds, specification and examples</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-compiler"><b>caldril-compiler</b><span>TypeScript frontend, linker and editor extension</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-vm"><b>caldril-vm</b><span>Verifier, interpreter and host interfaces</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-shapes"><b>caldril-shapes</b><span>Structural types and storage</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-rdpg"><b>caldril-rdpg</b><span>Lexer and parser generator</span>@i(ArrowUpRight)</a>
+      <a href="https://github.com/robert-odonnell/caldril-contracts"><b>caldril-contracts</b><span>Intrinsics and service contracts</span>@i(ArrowUpRight)</a>
+    </div>
+  </section>
+</article>
+</main>

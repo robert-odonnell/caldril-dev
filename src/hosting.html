@@ -5,6 +5,8 @@
   <a href="#delegation">Child programs</a>
   <a href="#local">Try a file grant</a>
   <p class="mini-label">Advanced topics</p>
+  <a href="/embedding">Embedding SDK @i(ArrowRight)</a>
+  <a href="/durable">Durable execution @i(ArrowRight)</a>
   <a href="#providers">Providers</a>
   <a href="#services">Services</a>
   <a href="#natives">Natives</a>
@@ -18,6 +20,7 @@
   <h1>Capabilities and grants</h1>
   <p class="lead">A capability is something a program can do, such as read a file. A grant gives the program permission to use it. Your app is the host. It chooses the grants for each run.</p>
   <p>The <a href="/?example=1">browser playground</a> offers only <code>console:write</code>. On your computer, <code>caldril-run</code> starts without service grants. Choose the rights you need below to build a command. This page only prepares the command.</p>
+  <p>Writing your own host? <a href="/embedding#catalog">Expose a catalog service</a> or <a href="/durable#approval">pause a program for an approval</a> with the SDK.</p>
   <form id="grant-builder" aria-label="Choose command-line grants">
     <div class="grants-heading"><strong>Standard capabilities</strong><button type="button" id="clear-grants">Clear all</button></div>
     @grantList

@@ -3,7 +3,10 @@ import {resolve, join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
-export const commit = '7c5a5aaae195e364aab21ac4bfbc4bc0756b8d00';
+// The system revision fixes the compiler, standard library and browser VM together.
+export const commit = '9b3dbe8bd68dc173b0792135535172ea63bf5347';
+export const version = '0.1.0-preview.3';
+export const embedding = 'aeb5a2bf4b3668c5298baa205088184f1c9733b5';
 const files = ['caldril-compiler.js','caldril-runtime.js','caldril-wire.js','caldril-files.js',
   'caldril-service-bridge.js','caldril-vm.js','caldril-vm.wasm','std/Caldril.TypeScript.Runtime.rhil',
   'std/TypeScript.declarations','THIRD-PARTY-NOTICES.md'];

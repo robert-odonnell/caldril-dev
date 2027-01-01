@@ -1,0 +1,81 @@
+<main class="container docs sdk" id="main">
+<aside class="side">
+  <p class="mini-label">Durable execution</p>
+  <a href="#overview">How it works</a>
+  <a href="#approval">Try an approval</a>
+  <a href="#replies">Repeat an answer</a>
+  <a href="#snapshots">Save and restore</a>
+  <a href="#limits">Set limits</a>
+  <a href="#recovery">Recover a run</a>
+  <p class="mini-label">Resources</p>
+  <a href="/embedding#packages">Choose a store @i(ArrowRight)</a>
+  <a href="@sdk/blob/@embedding/DURABLE.md">API guide @i(ArrowUpRight)</a>
+</aside>
+<article class="prose" id="overview">
+  <div class="mini-label">Durable execution · @version</div>
+  <h1>Pause a program for approval</h1>
+  <p class="lead">A decision can take days. Your host can save the program’s state and let the worker exit. When the answer arrives, a new worker can pick up where the first one left off.</p>
+  <ol class="run-path" aria-label="How the approval works">
+    <li>@i(Play)<strong>Request</strong>The guest asks the host to approve an expense.</li>
+    <li>@i(Pause)<strong>Wait</strong>The host saves a snapshot. No VM stays in memory.</li>
+    <li>@i(StepForward)<strong>Resume</strong>A new process restores the guest and supplies the decision.</li>
+  </ol>
+  <div class="row"><a class="btn primary" href="/approval-example.zip" download>@i(Download) Download approval example</a><a class="btn" href="@sdk/tree/@embedding/examples/durable">View source @i(ArrowUpRight)</a></div>
+  <section id="approval">
+    <h2>Try it in two processes</h2>
+    <p>The <a href="/">playground’s browser host</a> compiles and runs TypeScript locally. It doesn’t support durable execution in this release. This example uses a .NET host and <a href="https://www.nuget.org/packages/Caldril.Durable.Files/@version">Caldril.Durable.Files</a> to keep the run on local disk.</p>
+    <p>Here’s the entire guest program. It calls a service just as it would for an immediate answer. The host decides when to pause.</p>
+    <div class="snippet"><div>TypeScript guest<button>@i(Copy) Copy</button></div><pre>@guest</pre></div>
+    <h3>1. Start the request</h3>
+    <p>Use the .NET 10 SDK on Windows x64 or Linux x64 with glibc. Extract the <a href="/approval-example.zip" download>example ZIP</a> and open a terminal in the <code>approval</code> folder. The first run downloads the packages from NuGet.</p>
+    <div class="snippet" id="start-run"><div>Terminal · process 1<button>@i(Copy) Copy</button></div><pre>dotnet run -- start expense-42 ./approval-data</pre></div>
+    <p>The process prints <code>Waiting at generation 1.</code> and exits. The number identifies this particular wait. You can close the terminal now.</p>
+    <h3>2. Send a decision</h3>
+    <p>Choose a decision to see its command and expected output. Run the command in the same folder. A new process reads the saved state and finishes the calculation.</p>
+    <div class="mode decisions" role="group" aria-label="Choose a command to preview" hidden>
+      <button type="button" aria-pressed="true" data-choice="approve">Approve</button>
+      <button type="button" aria-pressed="false" data-choice="decline">Decline</button>
+    </div>
+    <div class="snippet" id="decision"><div>Terminal · process 2<button>@i(Copy) Copy</button></div><pre>dotnet run -- approve expense-42 ./approval-data</pre></div>
+    <div class="run-output" aria-live="polite" aria-atomic="true">
+      <span class="mini-label">@i(Terminal) Expected output</span>
+      <pre>Accepted
+Finished at generation 1.
+Approved total = <strong id="total">1234</strong></pre>
+    </div>
+    <p>Here, <code>Accepted</code> means the host recorded your answer. Approval returns 1234. A decline returns 0. Use a new run ID in both commands to try the other decision.</p>
+  </section>
+  <section id="replies">
+    <h2>What if the answer arrives twice?</h2>
+    <p>Run the second command again. You’ll see <code>Duplicate</code> and the saved result. A different answer for the same wait returns <code>Conflict</code> and exit code 3. In both cases the original decision stands.</p>
+    <div class="snippet" id="check-run"><div>Check the saved result<button>@i(Copy) Copy</button></div><pre>dotnet run -- status expense-42 ./approval-data</pre></div>
+    <p class="note">@i(Info)<span>This example trusts the person at the terminal. In your app, check who owns the run and who can answer. Give each new run a unique ID for that owner.</span></p>
+  </section>
+  <section id="snapshots">
+    <h2>Who saves the snapshot?</h2>
+    <p>Your host chooses where to keep the compiled program, the snapshot and the record of accepted replies. With the <a href="/embedding">core SDK</a>, .NET, C and C++ hosts can request a pause, save the snapshot, then confirm the pause. If the save fails, cancel the pause while the original VM is still available.</p>
+    <p>This preview supports one isolate waiting on one service call. Open resources, native grants, timers and other pending work can prevent a pause. A snapshot captures the guest’s state and the pending request.</p>
+    <p>Restore with the same build, host interface, compiled module, entry point, seed, service signatures, grants and limits. Supply the accepted reply to the pending call. Sending the request again could repeat an external action.</p>
+  </section>
+  <section id="limits">
+    <h2>Set limits across pauses</h2>
+    <p>The guest keeps its remaining work budget and memory accounting. A timeout covers one active stretch of execution. Use <code>RunLimits</code> in the .NET durable host to limit the whole run.</p>
+    <dl class="packages">
+      <div><dt>MaxWaitMs</dt><dd>Limit the total time spent waiting, including time in the queue and fetching the snapshot.</dd></div>
+      <div><dt>MaxSnapshotAgeMs</dt><dd>Expire a single snapshot. Retrying keeps the original deadline. The earlier of the two time limits applies.</dd></div>
+      <div><dt>MaxPauses</dt><dd>Cap the number of saved pauses. A cancelled save doesn’t count.</dd></div>
+      <div><dt>MaxAttempts</dt><dd>Limit how many times workers can claim each generation.</dd></div>
+      <div><dt>MaxRecoveryWork</dt><dd>Bound the work spent recovering interrupted runs.</dd></div>
+      <div><dt>MaxSnapshotBytes</dt><dd>Limit the size of the saved state. The default is 64 MiB.</dd></div>
+    </dl>
+    <p>The example allows one pause, seven days of total waiting and a snapshot age of three days. The snapshot expires first, after three days.</p>
+  </section>
+  <section id="recovery">
+    <h2>Recover a run on another worker</h2>
+    <p>For .NET, <code>DurableHost</code> records one answer for each wait. <code>ResumeAsync</code> records the answer. <code>ProcessAsync</code> lets a worker claim the run and continue it. Call <code>SweepAsync</code> regularly to find ready work, handle expired waits and recover after a worker stops.</p>
+    <p>Use local files for processes on one machine. For workers on several machines, use <a href="/embedding#packages">a shared database</a> with one writable primary. Keep a compatible worker available for existing runs when you update the app.</p>
+    <p>A service might receive the same request twice after a worker stops. Pass <code>invocation.Operation.Id</code> to the service so it can recognise retries before it places an order or charges a customer.</p>
+    <div class="row"><a class="btn primary" href="@sdk/blob/@embedding/DURABLE.md">Read the API guide @i(ArrowUpRight)</a><a class="btn" href="/embedding#packages">Compare stores @i(ArrowRight)</a></div>
+  </section>
+</article>
+</main>

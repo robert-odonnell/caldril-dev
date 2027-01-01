@@ -15,6 +15,14 @@ const destination=[
   ['TypeScript playground','Edit, compile, run and download .rmod modules','/'],
   ['Guided exercises','Console access, types, instruction limits and promises','/tutorials'],
   ['Get started with Caldril','Your first TypeScript program','/guide'],
+  ['Embed Caldril in .NET','Install the SDK from NuGet and use the Native AOT compiler','/embedding'],
+  ['Call a catalog from TypeScript','Expose a C# service and grant read access','/embedding#catalog'],
+  ['C and C++ SDK','Download native libraries and build the CMake examples','/embedding#native'],
+  ['NuGet packages','Compare Caldril, Caldril.Durable, Caldril.Durable.Memory, Caldril.Durable.Files and Caldril.Durable.Sql for PostgreSQL or SQL Server','/embedding#packages'],
+  ['Durable execution','Pause and resume a program in a new process with a snapshot','/durable'],
+  ['Approval example','Download a .NET project and try a repeated reply','/durable#approval'],
+  ['Durable limits','Expire a snapshot or limit waiting, pauses and recovery work','/durable#limits'],
+  ['Recover a run','Handle retries, duplicate replies and worker leases with DurableHost','/durable#recovery'],
   ['Build from source','Install the tools on Windows or Linux','/guide#install'],
   ['Run a program','Use caldril-compile and caldril-run on familytree.ts','/guide#first'],
   ['Capabilities and grants','Build a command with --allow for console, files (fs), clock, arguments (args) and spawn','/hosting#grants'],
@@ -139,6 +147,19 @@ if(agentLevel) {
   showRules();
 }
 
+const decisions=$('.decisions');
+if(decisions){
+  decisions.hidden=false;
+  const choices=all('[data-choice]');
+  for(const button of choices){
+    button.onclick=()=>{
+      for(const choice of choices)choice.setAttribute('aria-pressed',String(choice===button));
+      const command=button.dataset.choice;
+      $('#decision pre').textContent='dotnet run -- '+command+' expense-42 ./approval-data';
+      $('#total').textContent=command==='approve'?'1234':'0';
+    };
+  }
+}
 for(const block of all('.snippet')){
   const btn=block.querySelector('button');
   if(!btn)continue;

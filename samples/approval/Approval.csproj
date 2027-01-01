@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CaldrilVersion Condition="'$(CaldrilVersion)' == ''">0.1.0-preview.3</CaldrilVersion>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Caldril" Version="$(CaldrilVersion)" />
+    <PackageReference Include="Caldril.Durable.Files" Version="$(CaldrilVersion)" />
+  </ItemGroup>
+</Project>

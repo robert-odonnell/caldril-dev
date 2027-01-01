@@ -2,6 +2,7 @@
 <aside class="side">
   <p class="mini-label">Getting started</p>
   <a href="#start">Try it in your browser</a>
+  <a href="/embedding">Install the SDK @i(ArrowRight)</a>
   <a href="#install">Build from source</a>
   <a href="#first">Run a program</a>
   <a href="#host">Permissions &amp; limits</a>
@@ -10,6 +11,7 @@
   <a href="#agents">Rules for coding agents</a>
   <a href="#embed">Use Caldril in your app</a>
   <p class="mini-label">Advanced topics</p>
+  <a href="/durable">Durable execution</a>
   <a href="/hosting#grants">Capabilities and grants</a>
   <a href="/hosting#providers">Providers</a>
   <a href="/hosting#services">Services</a>
@@ -30,6 +32,7 @@
   <div class="row"><a class="btn primary" href="/?example=1">@i(Play) Open example</a><a class="btn" href="/tutorials">Try the exercises @i(ArrowRight)</a></div>
   <section id="install">
     <h2>Build Caldril on your computer</h2>
+    <p>For .NET, C or C++ apps, you can <a href="/embedding">install Caldril @version from NuGet</a> and skip the source build. Follow the steps below for the command-line tools.</p>
     <p>Install Git, PowerShell 7, Node.js 24, the .NET 10 SDK (10.0.400 or later in the 10.0 series), CMake 3.25 or later and Ninja. Choose your operating system to see the remaining steps.</p>
     <div class="mode platform"><button data-os="linux" aria-pressed="true">@i(Terminal) Linux</button><button data-os="windows" aria-pressed="false">@i(Monitor) Windows</button></div>
     <p data-platform="linux">On Ubuntu 24.04, install GCC 15 (<code>g++-15</code>). Run these commands in Bash. The <code>wasm-tools</code> package lets the build create the browser tools too.</p>
@@ -116,12 +119,13 @@ earliest birth: 1788</pre></div>
   </section>
   <section id="embed">
     <h2>Run TypeScript inside your app</h2>
+    <p><a href="/embedding">Start with the SDK</a> to run a program and give it access to a catalog. For a program that waits for approval, <a href="/durable">save its state and resume in a new process</a>.</p>
     <p>Learn how to <a href="/hosting#providers">find providers</a>, <a href="/hosting#services">register services</a> or <a href="/hosting#natives">call native functions</a>.</p>
     <p>Choose the tools for your app. Give each program access to the services it needs. Check the exit code and any error messages when the program finishes.</p>
     <div class="listing">
       <a href="https://github.com/robert-odonnell/caldril-vm"><b>C++ host interface</b><span>Load a module and let it call services in your app.</span>@i(ArrowUpRight)</a>
       <a href="https://github.com/robert-odonnell/caldril-vm/tree/main/hosting/dotnet"><b>.NET hosting</b><span>Run a Caldril module from a .NET app.</span>@i(ArrowUpRight)</a>
-      <a href="@github/blob/main/eng/build-wasm.sh"><b>WebAssembly</b><span>Build the compiler and VM used by this playground.</span>@i(ArrowUpRight)</a>
+      <a href="@github/blob/@revision/eng/build-wasm.sh"><b>WebAssembly</b><span>Build the compiler and VM used by this playground.</span>@i(ArrowUpRight)</a>
     </div>
   </section>
   <section id="trace">
@@ -153,6 +157,7 @@ await wider.then(result =&gt; console.log(result.get(<span>"north"</span>)));</p
     <p>Download <strong>caldril-system</strong> to get versions of all the components that work together. You can also read the code for each component separately.</p>
     <div class="listing">
       <a href="@github"><b>caldril-system</b><span>Builds, specification and examples</span>@i(ArrowUpRight)</a>
+      <a href="@sdk"><b>caldril-embedding</b><span>.NET, C and C++ SDK, durable execution and stores</span>@i(ArrowUpRight)</a>
       <a href="https://github.com/robert-odonnell/caldril-compiler"><b>caldril-compiler</b><span>TypeScript frontend, linker and editor extension</span>@i(ArrowUpRight)</a>
       <a href="https://github.com/robert-odonnell/caldril-vm"><b>caldril-vm</b><span>Verifier, interpreter and host interfaces</span>@i(ArrowUpRight)</a>
       <a href="https://github.com/robert-odonnell/caldril-shapes"><b>caldril-shapes</b><span>Structural types and storage</span>@i(ArrowUpRight)</a>

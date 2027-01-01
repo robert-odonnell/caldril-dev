@@ -1,7 +1,7 @@
 import {readFile, copyFile} from 'node:fs/promises';
 import {zipSync} from 'fflate';
 import {start,read,put,render,meta,bundle,config} from './assets.mjs';
-import {runtime} from './runtime.mjs';
+import {runtime,commit,version,embedding} from './runtime.mjs';
 import {courses,scores,scoreExamples,levelLabel} from '../src/programs.js';
 import {grants,grantCommand} from '../src/grants.js';
 import {agentRules} from '../src/agent-rules.js';
@@ -33,6 +33,8 @@ const pages={
   index:['TypeScript playground','Edit TypeScript and run it in your browser. Choose how Caldril checks the code, set permissions and download the compiled program.','/'],
   tutorials:['Guided TypeScript exercises','Try four Caldril exercises. Let a program print, fix a type error, limit a loop and read a value from a promise.','/tutorials'],
   guide:['Developer guide','Run TypeScript in your browser or on Windows and Linux. Compare Caldril compiler levels, set permissions and limit how much work a program can do.','/guide'],
+  embedding:['Embed Caldril in .NET, C and C++','Install Caldril from NuGet and run TypeScript in your app. Download a .NET example, build the native samples and choose a store for durable execution.','/embedding'],
+  durable:['Durable execution with Caldril','Pause a program for approval and let the worker exit. Run the .NET example, resume in a new process and see how Caldril handles repeated answers.','/durable'],
   hosting:['Capabilities, grants and hosting','Choose Caldril grants for files, console, clock, arguments and child programs. Learn how to use providers, services and natives in your app.','/hosting'],
   knowledge:['Find missing test links with Code Mode MCP','Use TypeScript to find rules that have code but no linked test. Try the example in your browser or run the MCP server on your computer.','/knowledge'],
   embed:['Embedded playground','The interactive Caldril TypeScript playground.','/'],
@@ -43,7 +45,7 @@ const navbar=active=>`<a class="skip" href="#main">Skip to content</a>
 <header class="header">
 <nav class="container" aria-label="Primary">
   <a class="brand" href="/" aria-label="Caldril.dev home">@mark<span>Caldril<span class="suffix">.dev</span></span></a>
-  <div id="nav-links">${[['index','Playground'],['guide','Guide'],['hosting','Hosting'],['explorer','Explorer'],['knowledge','Code Mode MCP']].map(([slug,text])=>`<a href="${pages[slug][2]}" ${(active==='tutorials'?'index':active)===slug?'aria-current="page"':''}>${text}</a>`).join('')}</div>
+  <div id="nav-links">${[['index','Playground'],['guide','Guide'],['embedding','SDK'],['hosting','Hosting'],['explorer','Explorer'],['knowledge','Code Mode MCP']].map(([slug,text])=>`<a href="${pages[slug][2]}" ${active==='durable'&&slug==='embedding'?'aria-current="location"':(active==='tutorials'?'index':active)===slug?'aria-current="page"':''}>${text}</a>`).join('')}</div>
   <div class="head-tools">
     <button class="search-button" type="button" title="Search documentation" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog">@i(Search)<span>Search</span> <kbd>Ctrl K</kbd></button>
     <a href="${github}" class="icon-button nav-gh" aria-label="Caldril on GitHub">@i(Github)</a>
@@ -71,7 +73,7 @@ function head(key) {
     name:title+' · Caldril', headline:title, description:desc, url:canonical, inLanguage:'en',
     image:base+'/share.png',
     isPartOf:{'@type':'WebSite',name:'Caldril developers',url:base+'/'},
-    ...(key==='index'?{applicationCategory:'DeveloperApplication',operatingSystem:'Web browser',
+    ...(key==='index'?{softwareVersion:version,applicationCategory:'DeveloperApplication',operatingSystem:'Web browser',
       isAccessibleForFree:true, browserRequirements:'JavaScript and WebAssembly',offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}:{})
   };
   return `<!doctype html><html lang="en"><head>
@@ -111,7 +113,24 @@ for(const file of ['README.md','Shop.rproj','offers.ts','main.ts','message.ts','
 }
 await put('hosting-examples.zip',zipSync(hostingExamples,{level:9}));
 
-for(const key of ['index','tutorials','guide','hosting','knowledge','embed','404']) {
+// The standalone site build ships the same sources as the SDK examples.
+// Render the code directly from the projects visitors download.
+const samples={};
+for(const [name,project] of [['catalog','Example.csproj'],['approval','Approval.csproj']]){
+  const files={};
+  for(const file of [project,'Program.cs','README.md','LICENSE']){
+    const content=await read('samples/'+(file==='LICENSE'?'':name+'/')+file);
+    if(file===project && !content.includes('>'+version+'</CaldrilVersion>'))throw Error(name+' must target '+version);
+    if(file==='Program.cs')samples[name]=content.replaceAll('\r\n','\n');
+    files[name+'/'+file]=[new TextEncoder().encode(content),{mtime:new Date('2026-01-01T12:00:00Z')}];
+  }
+  await put(name+'-example.zip',zipSync(files,{level:9}));
+}
+const embeddedSource=source=>source.split('const string source = """\n')[1].split('\n    """;')[0].replace(/^    /gm,'');
+const bindings=samples.catalog.slice(samples.catalog.indexOf('var result ='),samples.catalog.indexOf('Console.WriteLine')).trim();
+const sdk='https://github.com/robert-odonnell/caldril-embedding';
+
+for(const key of ['index','tutorials','guide','embedding','durable','hosting','knowledge','embed','404']) {
   const shell=key!=='embed';
   const lab=['index','tutorials','knowledge','embed'].includes(key);
   const mode=key==='index'?'play':key==='tutorials'?'learn':key;
@@ -120,6 +139,14 @@ for(const key of ['index','tutorials','guide','hosting','knowledge','embed','404
     .replace('@starter',()=>escape(first.src)).replace('@filename',()=>escape(first.filename))
     .replace('@fixture',()=>key==='knowledge'?highlighted(first.files['kn.ts']):'') : '';
   let body=key==='embed'?'@box':key==='404'?'<main id="main" class="container missing"><h1>Page not found</h1><p>There’s no page at this address.</p><a href="/" class="btn primary">Open the playground @i(ArrowRight)</a></main>':await read('src/'+key+'.html');
+  // Expand release placeholders before inserting source code. Service
+  // declarations use their own @version annotations.
+  body=body.replaceAll('@version',version).replaceAll('@revision',commit)
+    .replaceAll('@sdk',sdk).replaceAll('@embedding',embedding);
+  if(key==='embedding'||key==='durable'){
+    body=body.replace('@guest',()=>highlighted(embeddedSource(key==='embedding'?samples.catalog:samples.approval)))
+      .replace('@bindings',()=>escape(bindings));
+  }
   if(key==='guide'){
     body=body.replace('@levels',()=>levels).replace('@scores',()=>escape(scores.src))
       .replace('@levelExamples',()=>levelExamples)
@@ -156,6 +183,6 @@ for(const file of ['kn.ts','main.ts','count.ts','package.json','package-lock.jso
   archive['knowledge-mcp/'+file]=[new Uint8Array(await readFile('knowledge-mcp/'+file)),{mtime:new Date('2026-01-01T12:00:00Z')}];
 }
 await put('knowledge-mcp.zip',zipSync(archive,{level:9}));
-await meta('https://caldril.dev',['/','/tutorials','/guide','/hosting','/knowledge','/explorer']);
+await meta('https://caldril.dev',['/','/tutorials','/guide','/embedding','/durable','/hosting','/knowledge','/explorer']);
 await config({app:'dev',extra:[{route:'/engine/*',headers:{'Cache-Control':'public, max-age=31536000, immutable'}}]});
 console.log('Built caldril.dev in dist');

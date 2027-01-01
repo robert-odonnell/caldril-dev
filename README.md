@@ -4,6 +4,14 @@
 
 The compiler and VM run in a module worker. Editing a program never submits it to a server. The worker fetches the WebAssembly toolchain on the first compile, uses a fresh VM run for each execution and reuses a compiled module while the source and Caldril compiler level stay the same. Stop terminates the worker. Shared URLs carry source and settings in the fragment. Only share code you intend to disclose.
 
+## Update the SDK guides
+
+Set the public system revision, NuGet package version and embedding revision together in `scripts/runtime.mjs`. Copy the embedding repository’s `examples/dotnet` and `examples/durable` projects into `samples/catalog` and `samples/approval` respectively, keeping the license and instructions. The build checks the project versions, renders the guest programs from those files and creates both downloads. Test each extracted project against NuGet before deploying.
+
+The playground uses the WebAssembly browser host. The durable example runs in a separate .NET host. Its decision buttons show which command to run and the output to expect.
+
+When adding a public page, include it in the `/sitemap.xml` page list in `scripts/build.mjs`.
+
 ## Run locally
 
 Use Node 24 and npm. First provide the browser compiler and VM in one of these ways.

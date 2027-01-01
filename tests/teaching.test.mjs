@@ -39,7 +39,8 @@ test('running successfully and meeting the exercise goal are different outcomes'
 test('a VM error overrides matching output',()=>{
   const item=courses.learn[0];
   for(const [exit,error,label] of [[1,'GrantMissing console','Access denied'],
-    [3,'instruction budget 0 exhausted','Limit reached'],[1,'trap','Exit 1']]){
+    [3,'instruction budget 0 exhausted','Limit reached'],
+    [1,'trap InvalidArray: scores.ts:2:10','Array error'],[1,'trap','Exit 1']]){
     const result=assessRun(item,{source:item.src,allow:true},true,{exit,error,output:item.expected});
     assert.equal(result.label,label);
     assert.equal(result.tone,'error');

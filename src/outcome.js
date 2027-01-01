@@ -6,14 +6,16 @@ export function assessRun(item, draft, guided, result) {
   const base={actual,expected,matched:false,details:true,note:'',tone:'error'};
   if(exit!==0 || error){
     if(error.includes('GrantMissing'))return {...base,label:'Access denied',details:false,
-      note:error.includes('console')?'The program tried to print. Turn on Console access and run it again.':'The program requested a service that this playground does not provide.'};
+      note:error.includes('console')?'This program needs permission to print. Turn on Console access and run it again.':'The browser host doesn’t offer the service this program needs. Use a host that provides it.'};
     if(exit===3 && error.includes('instruction budget'))return {...base,label:'Limit reached',details:false,
-      note:'The program reached the instruction limit. Raise the limit or reduce the work, then run it again.'};
-    return {...base,label:`Exit ${exit}`,note:'The program stopped while it was running.'};
+      note:'The program reached its instruction limit. Raise the limit or reduce the work, then run it again.'};
+    if(error.includes('trap InvalidArray:'))return {...base,label:'Array error',
+      note:'Check the array and the position you tried to use. The first item is at position 0. An empty array has no first item.'};
+    return {...base,label:`Exit ${exit}`,note:error?'The program stopped. Check Technical details for the cause.':'The program returned exit code '+exit+'. Check the result and the code that returned it.'};
   }
   const note=actual?'':'The program finished without printing anything.';
   if(guided && item.off && (!draft.allow || draft.source!==item.src)){
-    return {...base,label:'Check the task',tone:'mismatch',note:'Reset this example, then turn on Console access without changing the code.'};
+    return {...base,label:'Check the task',tone:'mismatch',note:'Choose Reset this example. Leave the code unchanged, turn on Console access and run it again.'};
   }
   if(expected!==undefined && actual!==expected){
     return {...base,label:'Output differs',tone:'mismatch',note,compare:true};

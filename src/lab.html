@@ -10,7 +10,7 @@
   <div class="versions" role="group" aria-label="Choose a version of the scores example" hidden></div>
   <div class="eligibility" hidden>
     <span id="supported"></span>
-    <a href="/guide#levels" target="_blank" rel="noopener">Compare examples @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
+    <a href="/guide#levels" target="_blank" rel="noopener">Compare Caldril levels @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
   </div>
   <div class="exercise" hidden>
     <div class="task"><div><span class="mini-label" id="lesson-count"></span><p id="goal"></p></div>
@@ -28,12 +28,12 @@
             <option value="3">Caldril level 3</option>
             <option selected value="4">Caldril level 4</option>
           </select>
-          <span class="sr" id="level-purpose">A higher number adds more checks before the program runs. The default is 4.</span>
+          <span class="sr" id="level-purpose">Higher levels add checks before the program runs. Caldril level 4 is the default.</span>
           <button type="button" class="icon-button" id="level-help" title="Compare Caldril levels" aria-label="Compare Caldril compiler levels" aria-haspopup="dialog" aria-controls="level-dialog" disabled data-init>@i(Info)</button>
           <button class="icon-button" id="copy-code" title="Copy source" aria-label="Copy source" disabled data-init>@i(Copy)</button>
         </div>
       </div>
-      <div class="editor-area"><div id="editor" aria-label="Source pane"><pre id="starter"><code>@starter</code></pre></div><pre id="fixture-source" tabindex="0" aria-label="kn.ts, read only" hidden>@fixture</pre></div>
+      <div class="editor-area"><div id="editor" aria-label="TypeScript code"><pre id="starter"><code>@starter</code></pre></div><pre id="fixture-source" tabindex="0" aria-label="kn.ts, read only" hidden>@fixture</pre></div>
     </div>
     <div class="result-pane">
       <div class="bar"><span class="label">@i(SquareTerminal) Output</span>
@@ -41,7 +41,7 @@
         <div class="tools"><button class="icon-button" id="copy-output" disabled title="Copy output" aria-label="Copy output">@i(Copy)</button></div>
       </div>
       <div class="console" role="region" tabindex="0" aria-label="Output">
-        <div class="waiting"><span class="prompt-sign">›</span> <span class="prompt">Preparing the editor…</span><i></i></div>
+        <div class="waiting"><span class="prompt-sign">›</span> <span class="prompt">Loading the editor…</span><i></i></div>
         <div class="loader" hidden><span class="spinner"></span><span id="phase"></span></div>
         <span class="run-summary" hidden></span>
         <pre id="stdout" hidden></pre>
@@ -56,8 +56,10 @@
   </div>
   <div class="control-bar">
     <div class="settings">
-      <label class="grant"><input id="grant" type="checkbox" checked disabled data-init><span class="switch"></span>Console access</label>
-      <label class="budget">Instruction limit <input type="number" id="budget" value="1000000" min="0" max="1000000" inputmode="numeric" required step="1" disabled data-init></label>
+      <label class="grant"><input id="grant" aria-describedby="console-purpose" type="checkbox" checked disabled data-init><span class="switch"></span>Console access</label>
+      <label class="budget">Instruction limit <input type="number" id="budget" aria-describedby="budget-purpose" value="1000000" min="0" max="1000000" inputmode="numeric" required step="1" disabled data-init></label>
+        <span class="sr" id="console-purpose">Allow this program to print messages in Output.</span>
+        <span class="sr" id="budget-purpose">Choose how much work the program can do, from 0 to 1,000,000 units. Zero stops it before the first instruction.</span>
     </div>
     <div class="run-tools">
       <button class="compile-button" id="build-only" disabled data-init>@i(Hammer) Compile only</button>
@@ -73,7 +75,7 @@
   </div>
   <div class="sr" id="announcer" role="status"></div>
   <div id="toast" role="status" hidden></div>
-  <noscript>Turn on JavaScript to edit, compile and run this example in your browser.</noscript>
+  <noscript>Turn on JavaScript and WebAssembly to run this example in your browser.</noscript>
 </section>
 <dialog id="level-dialog" aria-labelledby="level-title">
   <div class="row">
@@ -81,8 +83,8 @@
     <button type="button" class="icon-button" aria-label="Close level guide">@i(X)</button>
   </div>
   @levels
-  <p>You set console access and the instruction limit separately.</p>
-  <a class="arrow-link" href="/guide#levels" target="_blank" rel="noopener">Try the same code at each Caldril level @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
+  <p>Changing the level keeps your <strong>Console access</strong> and <strong>Instruction limit</strong> settings.</p>
+  <a class="arrow-link" href="/guide#levels" target="_blank" rel="noopener">Compare the same program at levels 4, 3 and 2 @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
 </dialog>
 <dialog id="share-box" aria-labelledby="share-title">
   <form method="dialog"><div class="row"><h2 id="share-title">Share program</h2><button class="icon-button" aria-label="Close" disabled data-init>@i(X)</button></div></form>

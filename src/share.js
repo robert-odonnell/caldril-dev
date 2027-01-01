@@ -1,6 +1,6 @@
 const sizeLimit = 32768;
 export function encodeProgram(d, index, mode, origin) {
-  if (d.source.length>sizeLimit) throw Error('This program is too large to share.');
+  if (d.source.length>sizeLimit) throw Error('To share this program, shorten it to 32,768 characters or fewer.');
   const data = JSON.stringify({v:1,i:index,s:d.source,b:d.budget,a:d.allow,l:d.level});
   const bytes = new TextEncoder().encode(data);
   let text='';

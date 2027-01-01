@@ -13,7 +13,7 @@ const saved = discount(basket);
 console.log("You saved $" + saved);
 console.log("Total $" + (basket - saved));`,
   expected:'You saved $15\nTotal $135',
-  prompt:'Change the basket total from 150 to 80. Run the code again. Does the discount still apply?'
+  prompt:'Change basket from 150 to 80 and run the code again. The shop only gives a discount on orders of $100 or more.'
 };
 export const scores = {
   name:'Caldril levels', filename:'scores.ts', variant:'With a fallback',
@@ -24,17 +24,17 @@ export const scores = {
 const scores: number[] = [42];
 console.log(firstScore(scores));`,
   expected:'42',
-  prompt:'Remove ?? 0 from the return line. Compile at Caldril level 4, then try level 3. Compare the results.'
+  prompt:'Remove ?? 0 and run the code at Caldril level 4. Then try level 3. Which level asks you to handle a missing score?'
 };
 const directRead = {
   ...scores, variant:'Direct read', maxLevel:3,
   src:scores.src.replace(' ?? 0',''),
-  prompt:'Switch to Caldril level 4. It asks you to handle a missing score. Add ?? 0 to the return line and try again.'
+  prompt:'Try Caldril level 4. Add ?? 0 after scores[0] to return zero when the first score is missing.'
 };
 const legacyVar = {
   ...scores, variant:'Using var', maxLevel:2,
   src:scores.src.replace('const scores:', 'var scores:'),
-  prompt:'Switch to Caldril level 3 or 4. Replace var with const, then run the program again.'
+  prompt:'Try Caldril level 3 or 4. Change var to const and run the code again.'
 };
 export const scoreExamples=[scores,directRead,legacyVar];
 export const compilerLevels=[4,3,2];

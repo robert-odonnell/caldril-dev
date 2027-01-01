@@ -30,16 +30,16 @@ const levels=await read('src/levels.html');
 const labHTML=(await read('src/lab.html')).replace('@levels',()=>levels);
 const github='https://github.com/robert-odonnell/caldril-system';
 const pages={
-  index:['TypeScript playground','Edit TypeScript and run it in your browser. Choose how Caldril checks the code, set permissions and download the compiled program.','/'],
-  tutorials:['Guided TypeScript exercises','Try four Caldril exercises. Let a program print, fix a type error, limit a loop and read a value from a promise.','/tutorials'],
-  guide:['Developer guide','Run TypeScript in your browser or on Windows and Linux. Compare Caldril compiler levels, set permissions and limit how much work a program can do.','/guide'],
-  embedding:['Embed Caldril in .NET, C and C++','Install Caldril from NuGet and run TypeScript in your app. Download a .NET example, build the native samples and choose a store for durable execution.','/embedding'],
-  durable:['Durable execution with Caldril','Pause a program for approval and let the worker exit. Run the .NET example, resume in a new process and see how Caldril handles repeated answers.','/durable'],
-  hosting:['Capabilities, grants and hosting','Choose Caldril grants for files, console, clock, arguments and child programs. Learn how to use providers, services and natives in your app.','/hosting'],
+  index:['TypeScript playground','Run TypeScript in your browser. Choose a Caldril compiler level, allow the program to print and set a limit on its work.','/'],
+  tutorials:['Guided TypeScript exercises','Try four exercises in your browser. Give a program permission to print, change a calculation, limit a loop and read a value from a promise.','/tutorials'],
+  guide:['Run TypeScript with Caldril','Run your first program in the browser, build the tools on Windows or Linux, compare Caldril compiler levels and fix common errors.','/guide'],
+  embedding:['Run TypeScript in .NET, C or C++','Install Caldril from NuGet. Run a C# example, build the C and C++ examples or choose how to save a program while it waits.','/embedding'],
+  durable:['Durable execution and approvals','Pause a program for approval. Use the .NET example to resume it in another process and see what happens if someone answers twice.','/durable'],
+  hosting:['Capabilities and grants','Choose what a program can do. Build a command to grant file or console access, start a child program or use the clock.','/hosting'],
   knowledge:['Find missing test links with Code Mode MCP','Use TypeScript to find rules that have code but no linked test. Try the example in your browser or run the MCP server on your computer.','/knowledge'],
   embed:['Embedded playground','The interactive Caldril TypeScript playground.','/'],
-  explorer:['Execution explorer','See how Caldril compiles and runs a TypeScript program. Follow a value through a promise in a recording of 443 steps.','/explorer'],
-  '404':['Page not found','The requested page could not be found.','/']
+  explorer:['Explore a recorded TypeScript program','Follow the number 12 from a Map to the console. See how Caldril compiles the program and replay the 443 steps it took to run.','/explorer'],
+  '404':['Page not found','Check the address or use the playground to try an example.','/']
 };
 const navbar=active=>`<a class="skip" href="#main">Skip to content</a>
 <header class="header">
@@ -54,11 +54,11 @@ const navbar=active=>`<a class="skip" href="#main">Skip to content</a>
   </div>
 </nav>
 </header>
-<dialog class="search" aria-label="Find documentation"><div class="search-field">@i(Search)<input type="search" autocomplete="off" placeholder="Search guides, tools and examples" aria-label="Search guides, tools and examples"><button class="icon-button" aria-label="Close search">@i(X)</button></div><div class="results"></div><div class="help">↑ ↓ Navigate <span>↵ Open</span><span>Esc Close</span></div></dialog>`;
+<dialog class="search" aria-label="Find documentation"><div class="search-field">@i(Search)<input type="search" autocomplete="off" placeholder="Search guides, tools and examples" aria-label="Search guides, tools and examples"><button class="icon-button" aria-label="Close search">@i(X)</button></div><div class="results"></div><div class="help">↑ ↓ Choose <span>↵ Open</span><span>Esc Close</span></div></dialog>`;
 const footer=`<footer class="container footer">
   <a class="brand" href="/">@mark <span>Caldril. <span class="motto">Guest code. House rules.</span></span></a>
   <a href="@github/blob/main/LICENSE">MIT license</a>
-  <a href="/licenses/compiler.txt">Notices</a>
+  <a href="/licenses/compiler.txt">Software notices</a>
   <a href="@github/issues">Report an issue</a>
   <a href="@com/">Caldril.com @i(ArrowUpRight)</a>
 </footer>`;
@@ -138,7 +138,7 @@ for(const key of ['index','tutorials','guide','embedding','durable','hosting','k
   const box=lab ? labHTML.replace('@worker',assets['worker.js']).replace('@mode',mode).replace('@size',engine.size)
     .replace('@starter',()=>escape(first.src)).replace('@filename',()=>escape(first.filename))
     .replace('@fixture',()=>key==='knowledge'?highlighted(first.files['kn.ts']):'') : '';
-  let body=key==='embed'?'@box':key==='404'?'<main id="main" class="container missing"><h1>Page not found</h1><p>There’s no page at this address.</p><a href="/" class="btn primary">Open the playground @i(ArrowRight)</a></main>':await read('src/'+key+'.html');
+  let body=key==='embed'?'@box':key==='404'?'<main id="main" class="container missing"><h1>Page not found</h1><p>Check the address or use Search to find a guide or example.</p><a href="/" class="btn primary">Open the playground @i(ArrowRight)</a></main>':await read('src/'+key+'.html');
   // Expand release placeholders before inserting source code. Service
   // declarations use their own @version annotations.
   body=body.replaceAll('@version',version).replaceAll('@revision',commit)
@@ -177,7 +177,7 @@ for(const key of ['index','tutorials','guide','embedding','durable','hosting','k
 await copyFile('dist/index.html','dist/playground.html');
 const rec=await read('src/recording.json');
 if(rec.toLowerCase().includes('</script') || !JSON.parse(rec).machine?.events?.length)throw Error('Invalid trace');
-await put('explorer.html',head('explorer')+'<body><main class="fallback"><a href="/">Caldril.dev</a><h1>Replay a program in Caldril</h1><p>Follow the number 12 from a TypeScript Map to the console. Turn on JavaScript to see how Caldril compiled the example and replay the 443 steps it took to run.</p><a href="/guide#trace">See the source code and key steps</a></main><script type="application/json" id="recording">'+rec+'</script>'+script('replay')+'</body></html>');
+await put('explorer.html',head('explorer')+'<body><main class="fallback"><a href="/">Caldril.dev</a><h1>Replay a program in Caldril</h1><p>Follow the number 12 from a TypeScript Map to the console. Turn on JavaScript to explore the compiled code and replay all 443 steps.</p><a href="/guide#trace">See the source code and key steps</a></main><script type="application/json" id="recording">'+rec+'</script>'+script('replay')+'</body></html>');
 const archive={};
 for(const file of ['kn.ts','main.ts','count.ts','package.json','package-lock.json','check.mjs','server.mjs']) {
   archive['knowledge-mcp/'+file]=[new Uint8Array(await readFile('knowledge-mcp/'+file)),{mtime:new Date('2026-01-01T12:00:00Z')}];

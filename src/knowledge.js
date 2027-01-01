@@ -29,11 +29,11 @@ for (const rule of kn.rules({ prefix: "VM-" })) {
 }`;
 export const lessons=[{
  name:'Find a missing link',filename:'main.ts',files:{'kn.ts':fixture},src:query,expected:'{"rule":"VM-DEMO-02","files":["run.cpp"]}',
- goal:'Run the query against the four sample rules. Find a VM rule with code and no linked test.',
- hint:'Look at VM-DEMO-03. It has no implementation, so the query skips it.',
- retry:'Think about what the four records can tell you about tests outside the snapshot.',
- question:'What does the result tell you?',options:['The code is wrong','The index has no linked test for this implementation','No test exists anywhere'],answer:1,
- why:'A missing link is a reason to investigate. The test might exist outside this snapshot.'},
+ goal:'Find the rule whose name starts with VM- and has code but no linked test. Select Compile & run.',
+ hint:'The query skips VM-DEMO-03 because it has no code. Which of the other two VM rules has no test link?',
+ retry:'The query checks four records. Would it find a test that nobody linked to a rule?',
+ question:'What did the query find?',options:['The code contains a mistake','The sample data has no test link for this code','Nobody has ever tested the code'],answer:1,
+ why:'There may be a test for run.cpp. Check the project before you decide whether to write one.'},
  {name:'Count missing links',filename:'main.ts',files:{'kn.ts':fixture},src:`import { kn, result } from "./kn.ts";
 
 let count = 0;
@@ -44,9 +44,9 @@ for (const rule of kn.rules({ prefix: "VM-" })) {
   }
 }
 result.emit(count);`,expected:'1',target:'2',
- goal:'Count the rules with code and no linked test. Change the prefix from "VM-" to "" to include all four rules.',
- hint:'The empty prefix matches every rule. Both VM-DEMO-02 and UI-DEMO-01 have code and no linked test.',
- retry:'Look at the last line. What did the agent ask the program to send back?',
- question:'Why return just the count?',options:['The agent only needs the total','Counting removes the need for permissions','The VM skips the loop'],answer:0,
- why:'The program still checks each rule. It sends only the total to the agent.'}
+ goal:'Count the rules with code but no linked test. Replace "VM-" with "" to search all four rules.',
+ hint:'Keep both quotation marks and remove the text between them. The search will include the UI rule too.',
+ retry:'The agent asked how many rules matched. Which part of the result answers that question?',
+ question:'Why does this query return only a number?',options:['The agent only needs the total','Counting removes the need for permissions','The program skips the loop'],answer:0,
+ why:'The program checks each rule. It sends the count back to the agent without sending every record.'}
 ];

@@ -1,29 +1,30 @@
 <main class="container docs sdk" id="main">
 <aside class="side">
-  <p class="mini-label">Embed Caldril</p>
+  <p class="mini-label">Add Caldril to an app</p>
   <a href="#dotnet">Start with .NET</a>
-  <a href="#catalog">Call your app</a>
+  <a href="#catalog">Look up a price</a>
   <a href="#native">Use C or C++</a>
-  <a href="#packages">NuGet packages</a>
+  <a href="#packages">Choose a package</a>
   <p class="mini-label">Next steps</p>
   <a href="/durable">Durable execution @i(ArrowRight)</a>
-  <a href="/hosting#services">Host services @i(ArrowRight)</a>
+  <a href="/hosting#services">Add a service @i(ArrowRight)</a>
   <a href="@sdk/tree/@embedding">SDK source @i(ArrowUpRight)</a>
 </aside>
 <article class="prose" id="dotnet">
   <div class="mini-label">SDK · @version</div>
   <h1>Run TypeScript in your app</h1>
-  <p class="lead">One NuGet package gives your app the compiler, standard library and virtual machine. Your app acts as the host. It decides what each guest program can do.</p>
+  <p class="lead">Use one NuGet package to run TypeScript in a .NET, C or C++ app. Your app is the <strong>host</strong>. It decides which services the TypeScript program, or <strong>guest</strong>, can use.</p>
   <div class="row sdk-links">
     <a class="btn primary" href="#packages">@i(Package) Choose a package</a>
-    <a class="btn" href="/durable">@i(Pause) Pause and resume a run</a>
+    <a class="btn" href="/durable">@i(Pause) Pause for approval</a>
   </div>
   <h2>Start with .NET 10</h2>
-  <p>Use the .NET 10 SDK on Windows x64 or Linux x64 with glibc. Caldril includes a compiler built with Native AOT. It runs in your process, so you can use it without Node.js or a separate compiler service.</p>
+  <p>Use the .NET 10 software development kit (SDK) on Windows x64 or Linux x64 with glibc. For a native app, <a href="#native">go to the C and C++ examples</a>.</p>
+  <p>Run these commands in a terminal. They create a console app called <code>Shop</code> and install the Caldril compiler, standard library and virtual machine (VM).</p>
   <div class="snippet" id="create-project"><div>Terminal<button>@i(Copy) Copy</button></div><pre>dotnet new console -n Shop -f net10.0
 cd Shop
 dotnet add package Caldril --version @version</pre></div>
-  <p>Replace the contents of <code>Program.cs</code> with this code.</p>
+  <p>Open <code>Program.cs</code> in the <code>Shop</code> folder. Replace its contents with this code and save the file.</p>
   <div class="snippet" id="first-program"><div>Program.cs<button>@i(Copy) Copy</button></div><pre><span class="tok-keyword">using</span> Caldril;
 
 <span class="tok-keyword">var</span> caldril = <span class="tok-keyword">new</span> <span class="tok-typeName">CaldrilEngine</span>();
@@ -33,38 +34,45 @@ dotnet add package Caldril --version @version</pre></div>
 Console.<span class="tok-function">WriteLine</span>(result.Succeeded
     ? result.Value.ToString()
     : result.Diagnostic);</pre></div>
-  <p>Run <code>dotnet run</code>. Caldril compiles the TypeScript, calls <code>main</code> and returns <strong>42</strong> to your app.</p>
+  <p>In the <code>Shop</code> folder, enter <code>dotnet run</code>. Your app should print <strong>42</strong>. Caldril compiles the TypeScript, calls <code>main</code> and returns the result to your C# code.</p>
+  <p>The package includes a compiler built with Native AOT (ahead-of-time compilation). It runs inside your app, so you don’t need Node.js or a separate compiler service.</p>
   <section id="catalog">
-    <h2>Let the guest look up a price</h2>
-    <p>Imagine a shop that lets customers write pricing rules. A rule needs to read a price, but only the shop can change it. The guest asks the host for the price of one item and doubles it.</p>
-    <div class="snippet"><div>TypeScript guest<button>@i(Copy) Copy</button></div><pre>@guest</pre></div>
-    <p>The C# app exposes the catalog through <code>ICatalog</code>. The grant <code>catalog:read</code> lets the guest look up a price. The app also limits work, memory and time.</p>
-    <div class="snippet"><div>Program.cs · host settings<button>@i(Copy) Copy</button></div><pre>@bindings</pre></div>
-    <p>Download the full project, extract it and run <code>dotnet run</code> in the <code>catalog</code> folder. The price is 21, so you’ll see <strong>Total = 42</strong>.</p>
-    <div class="row"><a class="btn primary" href="/catalog-example.zip" download>@i(Download) Download catalog example</a><a class="btn" href="@sdk/tree/@embedding/examples/dotnet">View source @i(ArrowUpRight)</a></div>
+    <h2>Let a program look up a price</h2>
+    <p>Suppose a shop lets customers write pricing rules. The shop wants them to read prices while only staff can change them. This TypeScript rule asks the shop for the price of one item and doubles it.</p>
+    <div class="snippet"><div>TypeScript pricing rule<button>@i(Copy) Copy</button></div><pre>@guest</pre></div>
+    <p>The C# app makes the catalog available through <code>ICatalog</code>. The <code>catalog:read</code> grant lets the program read a price. The next three settings limit how much work, memory and time it can use.</p>
+    <div class="snippet"><div>Host settings in Program.cs<button>@i(Copy) Copy</button></div><pre>@bindings</pre></div>
+    <p>Download the complete project and extract the ZIP file. Open a terminal in the <code>catalog</code> folder and enter <code>dotnet run</code>. Each item costs 21, so you should see <strong>Total = 42</strong>.</p>
+    <div class="row"><a class="btn primary" href="/catalog-example.zip" download>@i(Download) Download catalog example</a><a class="btn" href="@sdk/tree/@embedding/examples/dotnet">Read the C# code @i(ArrowUpRight)</a></div>
   </section>
   <section id="native">
     <h2>Start with C or C++</h2>
-    <p><a href="https://www.nuget.org/api/v2/package/Caldril/@version">Download the Caldril package</a> and extract the <code>.nupkg</code> file as a ZIP. It includes the headers, native libraries and examples for C17 and C++17.</p>
-    <p>Open the extracted directory in an x64 Visual C++ developer shell on Windows or a terminal with GCC on Linux. Use CMake to build and test both examples.</p>
+    <p><a href="https://www.nuget.org/api/v2/package/Caldril/@version">Download Caldril @version</a>. Open the <code>.nupkg</code> file as a ZIP archive and extract it. You’ll find headers, native libraries and examples for C17 and C++17.</p>
+    <p>You’ll need CMake and compilers for C and C++. Open a terminal in the folder you extracted, where you can see the <code>examples</code> folder.</p>
+    <ul><li>On Windows x64, use an x64 Visual C++ developer shell.</li><li>On Linux x64 with glibc, use GCC and G++.</li></ul>
+    <p>Run these commands to build and test both examples.</p>
     <div class="snippet" id="native-build"><div>Terminal<button>@i(Copy) Copy</button></div><pre>cmake -S examples/native -B demo -DCMAKE_BUILD_TYPE=Release
 cmake --build demo --config Release
 ctest --test-dir demo -C Release --output-on-failure</pre></div>
-    <p>Both examples calculate a total of 42. See how the <a href="@sdk/blob/@embedding/examples/native/app.c">C callback</a> and <a href="@sdk/blob/@embedding/examples/native/app.cpp">C++ class</a> supply the price.</p>
-    <p>In your own project, set <code>Caldril_DIR</code> to the extracted <code>build/native</code> directory. Use <code>find_package(Caldril CONFIG REQUIRED)</code> and <code>caldril_embed(my_target)</code> to link the adapter and copy the compiler and VM beside your executable.</p>
+    <p>Check that both tests pass. Each example calculates a total of 42. The <a href="@sdk/blob/@embedding/examples/native/app.c">C callback</a> and the <a href="@sdk/blob/@embedding/examples/native/app.cpp">C++ class</a> show two ways to supply the price.</p>
+    <p>For your own CMake project, set <code>Caldril_DIR</code> to the full path of the extracted <code>build/native</code> folder. After you define your executable, add these lines to <code>CMakeLists.txt</code>. Replace <code>my_target</code> with your target name.</p>
+    <div class="snippet"><div>CMakeLists.txt<button>@i(Copy) Copy</button></div><pre>find_package(Caldril CONFIG REQUIRED)
+caldril_embed(my_target)</pre></div>
+    <p>This links the adapter and copies the compiler and VM beside your executable. Ship both libraries with your app.</p>
   </section>
   <section id="packages">
     <h2>Choose a NuGet package</h2>
-    <p>Start with <strong>Caldril</strong> for an ordinary run. If a .NET program needs to wait across restarts, choose a store. Each store brings in <code>Caldril.Durable</code> and the core package. Keep all your Caldril packages on version <strong>@version</strong>.</p>
+    <p>For most apps, install <strong>Caldril</strong>. If a .NET program needs to wait for a reply after your app exits, choose <strong>Files</strong> for one machine or <strong>Sql</strong> for several. Use <strong>Memory</strong> for tests in a single process.</p>
+    <p>Each storage package also installs <code>Caldril.Durable</code> and <code>Caldril</code>. Use version <strong>@version</strong> for all the Caldril packages in your project.</p>
     <dl class="packages">
-      <div><dt><a href="https://www.nuget.org/packages/Caldril/@version">Caldril @i(ArrowUpRight)</a></dt><dd>Compile and run TypeScript in .NET, C or C++. To manage storage yourself, use the engine’s pause and restore functions.</dd></div>
-      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable/@version">Caldril.Durable @i(ArrowUpRight)</a></dt><dd>Coordinate .NET workers, track replies and recover interrupted runs. Choose this if you supply your own stores.</dd></div>
-      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Memory/@version">Caldril.Durable.Memory @i(ArrowUpRight)</a></dt><dd>Test in one process. When it exits, the records disappear.</dd></div>
-      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Files/@version">Caldril.Durable.Files @i(ArrowUpRight)</a></dt><dd>Save to local disk on one machine. Separate processes can share the same directory.</dd></div>
-      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Sql/@version">Caldril.Durable.Sql @i(ArrowUpRight)</a></dt><dd>Share one primary database across machines. Supply a driver for PostgreSQL or SQL Server.</dd></div>
+      <div><dt><a href="https://www.nuget.org/packages/Caldril/@version">Caldril @i(ArrowUpRight)</a></dt><dd>Compile and run TypeScript in .NET, C or C++. You can also pause and restore a program if your host saves its state.</dd></div>
+      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable/@version">Caldril.Durable @i(ArrowUpRight)</a></dt><dd>Use your own storage in .NET. Caldril coordinates workers, records replies and helps you resume interrupted runs.</dd></div>
+      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Memory/@version">Caldril.Durable.Memory @i(ArrowUpRight)</a></dt><dd>Keep test data in memory. You lose it when the process exits.</dd></div>
+      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Files/@version">Caldril.Durable.Files @i(ArrowUpRight)</a></dt><dd>Save to local disk. Processes on the same machine can share the folder and resume a run after a restart.</dd></div>
+      <div><dt><a href="https://www.nuget.org/packages/Caldril.Durable.Sql/@version">Caldril.Durable.Sql @i(ArrowUpRight)</a></dt><dd>Share a database across machines. Use one writable primary and supply a PostgreSQL or SQL Server driver.</dd></div>
     </dl>
-    <div class="row"><a class="btn primary" href="/durable#approval">Try an approval in two processes @i(ArrowRight)</a></div>
-    <p>See the <a href="@github/tree/@revision">system source for @version</a> and the <a href="@sdk/tree/@embedding">embedding SDK</a>.</p>
+    <div class="row"><a class="btn primary" href="/durable#approval">Try the approval example @i(ArrowRight)</a></div>
+    <p>View the <a href="@github/tree/@revision">Caldril source code for @version</a> or the <a href="@sdk/tree/@embedding">SDK source code</a>.</p>
   </section>
 </article>
 </main>

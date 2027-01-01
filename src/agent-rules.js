@@ -1,9 +1,9 @@
 // The guide offers a short set of instructions for each Caldril compiler level.
 const common = [
   'Write strict TypeScript in .ts files. Use ES modules.',
-  'Give values specific types. For input with an unknown type, declare it as unknown and check its type before using it.',
+  'Use specific types. If the type of an input is unknown, declare it as unknown. Check its type before you use it.',
   'Compare values with === or !==. To list the keys of an object, use for...of with Object.keys().',
-  'Use only the libraries and services available in this Caldril project. Check which permissions the host grants.',
+  'Use only the libraries and services this project provides. Check which permissions the host gives the program.',
 ];
 
 export function agentRules(level) {
@@ -11,9 +11,9 @@ export function agentRules(level) {
   if (level >= 3) rules.push('Declare variables with const or let. Avoid var, labelled statements and debugger statements.');
   if (level >= 4) {
     rules.push(
-      'Handle missing values before you use them. For example, use scores[0] ?? 0 if zero is the right default. Otherwise check scores.at(0) for undefined.',
+      'Use scores[0] ?? 0 if zero makes sense for a missing score. Otherwise, check whether scores.at(0) returns undefined.',
       'Check for null and undefined before using a value. Avoid the non-null assertion operator (!).',
-      'Await promises and check a value’s type before treating it as a narrower type.'
+      'Use await to get the result of a promise. Check a value’s type before you use it as a more specific type.'
     );
   } else {
     rules.push('Check that an array item exists before reading it. A missing item can stop the program while it runs.');
@@ -21,6 +21,6 @@ export function agentRules(level) {
   return [
     `Target Caldril level ${level}. Keep this compiler setting when you fix errors.`,
     ...rules.map(rule => '- ' + rule),
-    `Run caldril-compile main.ts --level ${level} with the path to the entry file in place of main.ts. Report any errors.`
+    `Run caldril-compile main.ts --level ${level}. Replace main.ts with the path to the program’s entry file. Report any errors.`
   ].join('\n');
 }

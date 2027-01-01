@@ -1,12 +1,12 @@
 <div class="level-notes">
-  <p>Start with <strong>Caldril level 4</strong>, the default. This is a Caldril compiler setting. Your TypeScript version stays the same. Each higher level adds checks before your program runs.</p>
+  <p>Start with <strong>Caldril level 4</strong>, the default. Higher levels add checks before your program runs. Your version of TypeScript stays the same.</p>
   <dl>
     <dt>Caldril level 4</dt>
-    <dd>Use this for new code. For example, if you read a number from an array, handle the case where the item is missing.</dd>
+    <dd>Choose this for new code. When you read an array item such as <code>scores[0]</code>, handle the case where it’s missing.</dd>
     <dt>Caldril level 3</dt>
-    <dd>Let Caldril check for missing items while the program runs. Declare variables with <code>let</code> or <code>const</code>.</dd>
+    <dd>You can read <code>scores[0]</code> directly. If the item is missing, the program stops when it tries to read it. Use <code>let</code> or <code>const</code> for variables.</dd>
     <dt>Caldril level 2</dt>
-    <dd>Choose this for older code that uses <code>var</code>. Caldril still checks types.</dd>
+    <dd>Choose this for older code that uses <code>var</code>. Caldril still checks types. A missing array item can still stop the program.</dd>
   </dl>
-  <p><strong>Caldril level 1</strong> is for the separate JavaScript interpreter. The playground and <code>caldril-compile</code> offer levels 2, 3 and 4.</p>
+  <p>The playground and <code>caldril-compile</code> offer levels 2, 3 and 4. <strong>Caldril level 1</strong> uses a separate JavaScript interpreter.</p>
 </div>

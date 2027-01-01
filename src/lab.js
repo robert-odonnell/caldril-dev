@@ -61,7 +61,7 @@ function print(out='',err='',summary='',showDetails=true) {
 function clean(){
   currentBytes=null;
   $('.waiting').hidden=false;
-  $('.prompt').textContent='Run the code to see the result';
+  $('.prompt').textContent='Select Compile & run to see the result.';
   $('.measurements').hidden=true;
   $('.loader').hidden=true;
   $('.issues').replaceChildren();
@@ -105,10 +105,10 @@ function showLevels(){
   row.dataset.warning=String(original && rejects);
   $('#supported').textContent=original && rejects ?
     `Caldril level ${draft.level} rejects this example. Try level ${accepted[0]}.` :
-    (original?'Compiles at Caldril ':'Original example · Caldril ')+label.toLowerCase();
+    (original?'Compiles at Caldril ':'Original code compiles at Caldril ')+label.toLowerCase();
   const compare=row.querySelector('a');
   compare.href=item.variant ? '/guide#levels' : '/?example='+courses.play.indexOf(scores);
-  compare.firstChild.textContent=item.variant?'Why these levels? ':'Compare examples ';
+  compare.firstChild.textContent=item.variant?'Why these levels? ':'Compare Caldril levels ';
 }
 function toggleFile(on) {
   showFile=on;
@@ -146,10 +146,10 @@ function select(index){
   }
   const tip=$('#tip');
   if(tip){
-    tip.textContent=teach?'Match the expected output, then answer the question. This browser saves your progress.':item.prompt;
+    tip.textContent=teach?'Select Hint if you get stuck. This browser remembers which exercises you finish.':item.prompt;
     const help=$('.under-lab>a');
     help.href=item.variant?'/guide#levels':'/hosting#grants';
-    help.firstChild.textContent=item.variant?'Caldril level guide ':'Capabilities and grants ';
+    help.firstChild.textContent=item.variant?'Compare Caldril levels ':'Choose permissions for a program ';
   }
 }
 function lesson(){
@@ -172,9 +172,9 @@ function lesson(){
   }
   function showAnswer(){
     const retry=!draft.done && draft.tried.length>0;
-    heading.textContent=draft.done?'Exercise complete.':retry?'Try another answer.':'Your output matches. Now answer the question.';
+    heading.textContent=draft.done?'Exercise complete.':retry?'Check your answer and try again.':'Your output matches. Choose an answer.';
     feedback.dataset.result=draft.done?'right':retry?'wrong':'';
-    feedback.textContent=draft.done?'Correct. '+item.why:retry?'Incorrect. '+item.retry:'';
+    feedback.textContent=draft.done?'Correct. '+item.why:retry?'That answer is incorrect. '+item.retry:'';
     if(draft.done)state('Complete','good');
     else if(retry)state('Incorrect answer','error');
     else state('Output matches','info');
@@ -247,8 +247,8 @@ function diagnose(message,diagnostics) {
   setBusy(false);
   state('Compile error','error');
   $('.loader').hidden=true;
-  if(!diagnostics?.length){print('',message);return}
-  print('','',`Caldril checked your code at level ${drafts[active].level}. Select an error to see the line.`);
+  if(!diagnostics?.length){print('',message,'Caldril could not compile the program. Check the error details below.');return}
+  print('','',`Caldril level ${drafts[active].level} found a problem. Select an error to find it in the code.`);
   editor.diagnose(diagnostics);
   const area=$('.issues');
   for(const d of diagnostics) {
@@ -271,7 +271,7 @@ function finish(result){
   print(review.actual,result.error.trimEnd(),review.note,review.details);
   if(review.compare){
     const box=$('.comparison');
-    box.querySelector('span').textContent=teach?'Expected output':'Original example output';
+    box.querySelector('span').textContent=teach?'Expected output':'Output from the original example';
     box.querySelector('pre').textContent=review.expected;
     box.hidden=false;
   }
@@ -281,7 +281,7 @@ function finish(result){
     draft.hit=review.matched;
     lesson();
     if(review.tone==='mismatch')$('#check-heading').textContent=review.compare
-      ?'Your output differs. Expected output  ·  '+review.expected
+      ?'Try again. Expected output  ·  '+review.expected
       :review.note;
   }
 }
@@ -289,7 +289,7 @@ function connect(){
   if(worker)return worker;
   const own=new Worker(lab.dataset.tool,{name:'Caldril',type:'module'});
   worker=own;
-  own.onerror = () => {if(own===worker)halt('The compiler could not start. Check your connection and try again.','Unavailable')};
+  own.onerror = () => {if(own===worker)halt('The compiler could not start. Check your connection and reload this page.','Unavailable')};
   own.onmessage=({data:d})=>{
     if(own!==worker)return;
     if(d.type==='fatal'){halt(d.message,'Error');return}
@@ -300,7 +300,7 @@ function connect(){
     if(d.type==='warming') loading('Preparing the compiler…');
     if(d.type==='compiling'){
       clearTimeout(timeout);
-      timeout=setTimeout(()=>halt('Compilation and execution stopped after 30 seconds. Try a smaller program.'),30000);
+      timeout=setTimeout(()=>halt('Caldril stopped after 30 seconds. Try a smaller program or shorten the loop.'),30000);
       loading('Compiling TypeScript…');
     }
     if(d.type==='diagnostics')diagnose(d.message,d.diagnostics);
@@ -314,7 +314,7 @@ function connect(){
     if(d.type==='built'){
       setBusy(false);$('.loader').hidden=true;
       state('Compiled','info');
-      print('','','Your program is ready. Download the .rmod file or select Compile & run.');
+      print('','','Caldril compiled your code. Select Compile & run to run it here, or download the compiled program (.rmod).');
     }
     if(d.type==='done')finish(d);
   };
@@ -324,7 +324,7 @@ function start(compileOnly) {
   if(busy)return;
   const d=drafts[active], item=items[active];
   if(!$('#budget').reportValidity())return;
-  if(!d.source.trim()||d.source.length>32768){notify('Enter 1 to 32,768 characters.');return}
+  if(!d.source.trim()||d.source.length>32768){notify('Enter some TypeScript. The editor accepts up to 32,768 characters.');return}
   clean();setBusy(true);$('.waiting').hidden=true;
   if(teach){
     d.hit=d.done=false;
@@ -332,7 +332,7 @@ function start(compileOnly) {
     lesson();
   }
   loading(warmed?'Compiling TypeScript…':'Starting Caldril in your browser…');
-  timeout=setTimeout(()=>halt('The compiler took too long to load. Check your network and retry.'),90000);
+  timeout=setTimeout(()=>halt('The compiler took too long to load. Check your connection and try again.'),90000);
   try {
     connect().postMessage({type:'run',compileOnly,moduleName:item.filename.split('.')[0],
       source:d.source,kn:item.files?.['kn.ts'],allow:d.allow,level:d.level,budget:Number($('#budget').value)});
@@ -353,7 +353,7 @@ $('#fixture').onclick=()=>toggleFile(!showFile);
 $('#reset').onclick=()=>{
   drafts[active]=initial(items[active]);
   invalidate();select(active);
-  notify('Restored this example');
+  notify('Reset the code and settings for this example.');
 };
 for(const el of [$('#budget'),$('#grant'),$('#level')]){
   el.addEventListener('input',()=>{
@@ -378,13 +378,13 @@ $('#share').onclick=()=>{
   if(!$('#budget').reportValidity())return;
   try {
     const url=encodeProgram(drafts[active],active,mode,location.origin);
-    showCopy('Share this program','Anyone with this link can read your code and settings. Check for private information before you share it. Opening the link leaves the program stopped.',url);
+    showCopy('Share this program','Anyone with this link can see your code and settings. Remove private information before you share it. The reader chooses when to run the program.',url);
   } catch (e){notify(e.message)}
 };
 $('#copy-link').onclick=async()=>{
   const field=chooser.querySelector('textarea');
   try{await navigator.clipboard.writeText(field.value);chooser.close();notify('Copied to clipboard')}
-  catch{field.select();$('#share-info').textContent='The browser blocked clipboard access. Copy the selected text manually.'}
+  catch{field.select();$('#share-info').textContent='Your browser couldn’t copy the text. Use your device’s Copy command to copy the selected text.'}
 };
 function choose(index){
   if(busy)return;
@@ -424,9 +424,9 @@ function readLocation(){
       const shared=decodeProgram(location.hash,items.length);
       index=shared.index;
       Object.assign(drafts[index],shared.draft,{done:false,hit:false,tried:[]});
-      notify('Someone shared this program with you. Check the code before you run it.');
+      notify('You opened a shared program. Read the code before you run it.');
       if(mode==='knowledge')lab.scrollIntoView({block:'start'});
-    } catch {notify('Caldril could not open this link. The editor shows the original example.')}
+    } catch {notify('The link didn’t open. You’re seeing the original example. Ask the sender for a new link.')}
   }
   select(index);
 }

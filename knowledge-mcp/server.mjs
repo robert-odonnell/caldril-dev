@@ -16,20 +16,20 @@ const api = await readFile(new URL('kn.ts',import.meta.url),'utf8');
 const example = await readFile(new URL('main.ts',import.meta.url),'utf8');
 const limits = {sourceCharacters:4000, maxInstructions:1000000, outputBytes:16384, maxRows:20};
 server.registerTool('kn_describe',{
-  description:'Read the sample knowledge API and an example query.',inputSchema:{}
+  description:'List the functions for searching the sample rules and show an example query.',inputSchema:{}
 },async()=>text({
-  purpose:'Find rules with implementations but no linked test.',
-  module:'./kn.ts',rules:'kn.rules({prefix: string}) returns rules with an ident.',
+  purpose:'Find rules with code but no linked test.',
+  module:'./kn.ts',rules:'kn.rules({prefix: string}) finds rules whose ident starts with the given prefix.',
   links:'kn.implementations(rule) and kn.verifications(rule) return file names.',
   output:'result.emit(value) writes one JSON value per line.', limits,example
 }));
 
 let busy=false;
 server.registerTool('kn_execute',{
-  description:'Run a trusted TypeScript query over the fictional snapshot. Local development only.',
+  description:'Run a trusted TypeScript query on the sample rules. Use this tool on your computer only.',
   inputSchema:{source:z.string().min(1).max(limits.sourceCharacters)}
 },async({source})=>{
-  if(busy)return {...text({message:'One query is already running.'}),isError:true};
+  if(busy)return {...text({message:'A query is running. Wait for it to finish, then try again.'}),isError:true};
   busy=true;
   let cwd,stage='prepare';
   try {
@@ -46,10 +46,10 @@ server.registerTool('kn_execute',{
       {...options,maxBuffer:limits.outputBytes});
     stage='decode';
     const lines=stdout.trim()?stdout.trim().split(/\r?\n/):[];
-    if(lines.length>limits.maxRows)throw Error('Too many results. Narrow the query.');
+    if(lines.length>limits.maxRows)throw Error('The query returned more than 20 rows. Narrow the search and try again.');
     return text({snapshot:'demo-v1',output:lines.map(line=>JSON.parse(line))});
   } catch(e) {
-    const message=e.code==='ENOENT'?'Check the Caldril tool paths.':String(e.stderr||e.stdout||e.message).slice(0,1200);
+    const message=e.code==='ENOENT'?'Check that the server can find caldril-compile and caldril-run.':String(e.stderr||e.stdout||e.message).slice(0,1200);
     return {...text({stage,message}),isError:true};
   } finally {
     try { if(cwd)await rm(cwd,{recursive:true,force:true}); } finally { busy=false; }

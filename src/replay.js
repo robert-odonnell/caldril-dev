@@ -7,7 +7,12 @@ function createMachine(trace, elem, move) {
   if (vm.events) tabs.push('execution');
   document.body.classList.add('withMachine');
   const nav = document.querySelector('nav');
-  for (const tab of tabs) nav.append(elem('button','',tab[0].toUpperCase()+tab.slice(1)));
+  const tabHelp = {bytecode:'Read the instructions Caldril generated',verifier:'See how the virtual machine checked each instruction',execution:'Replay the program one instruction at a time'};
+  for (const tab of tabs) {
+    const button = elem('button','',tab[0].toUpperCase()+tab.slice(1));
+    button.title = tabHelp[tab];
+    nav.append(button);
+  }
   Array.from(nav.children).slice(-tabs.length).forEach((el,i) => el.id = tabs[i]);
   const steps = trace.steps, code = [], byPc = new Map(), sites = new Map();
   const events = vm.events || [];
@@ -64,8 +69,8 @@ function createMachine(trace, elem, move) {
   document.body.append(picker);
   let comparison;
   function compare(other) {
-    if (!Array.isArray(other?.events)) throw Error('Choose an execution recording.');
-    if (other.filter !== vm.filter) throw Error('Use recordings with the same function filter.');
+    if (!Array.isArray(other?.events)) throw Error('Choose a recording that includes the steps the program ran.');
+    if (other.filter !== vm.filter) throw Error('Choose a recording with the same function filter as this one.');
     const lookup = new Map();
     for (const fn of other.functions)
       for (const r of fn.code) lookup.set(key(fn.module,fn.id,r.pc),{...r,fn});
@@ -81,27 +86,27 @@ function createMachine(trace, elem, move) {
       const a = events[i], b = other.events[i];
       const peer = lookup.get(key(b.module,b.fn,b.pc));
       if (boundary(left,a,a.ins)!==boundary(right,b,peer))
-        return {i,message:'Control flow differs',values:[label(a.ins)+' · '+a.result,label(peer)+' · '+b.result]};
+        return {i,message:'The runs follow different paths here',values:[label(a.ins)+' · '+a.result,label(peer)+' · '+b.result]};
       for (const side of ['before','after']) {
         const x = a[side], y = b[side];
         for (const slot of new Set([...Object.keys(x),...Object.keys(y)]))
           if (x[slot]!==y[slot])
-            return {i,message:slot+' differs '+side+' dispatch',values:[x[slot]??'—',y[slot]??'—']};
+            return {i,message:slot+' differs '+side+' the instruction runs',values:[x[slot]??'—',y[slot]??'—']};
       }
       if (a.gc!==b.gc || a.alloc!==b.alloc)
-        return {i,message:'Heap activity differs',values:[a,b].map(e=>e.alloc+' allocations · '+e.gc+' collections')};
+        return {i,message:'The runs use memory differently here',values:[a,b].map(e=>e.alloc+' allocations · '+e.gc+' collections')};
     }
     if (events.length !== other.events.length)
-      return {i:Math.min(count,events.length-1),message:'The common prefix ends after '+count+' events.'};
-    if (JSON.stringify(vm.console)!==JSON.stringify(other.console)) return {message:'Console writes differ.'};
-    if (vm.outcome!==other.outcome) return {message:'Outcomes differ',values:[vm.outcome,other.outcome]};
-    return {message:count+' recorded boundaries match.'};
+      return {i:Math.min(count,events.length-1),message:'The first '+count+' steps match. One recording ends here.'};
+    if (JSON.stringify(vm.console)!==JSON.stringify(other.console)) return {message:'The programs printed different output.'};
+    if (vm.outcome!==other.outcome) return {message:'The runs ended differently',values:[vm.outcome,other.outcome]};
+    return {message:'Both recordings match across '+count+' steps.'};
   }
   picker.onchange = async () => {
     const file = picker.files[0];
     if (!file) return;
     try {
-      if (file.size > 67108864) throw Error('Choose a file below 64 MiB.');
+      if (file.size > 67108864) throw Error('Choose a file of 64 MiB or less.');
       const source = await file.text();
       const marker = 'id="recording">';
       const at = source.indexOf(marker);
@@ -109,7 +114,7 @@ function createMachine(trace, elem, move) {
       const data = JSON.parse(payload);
       comparison = compare(data.machine ?? data);
     } catch (error) {
-      comparison = {message:'Cannot compare · '+error.message};
+      comparison = {message:'Could not compare the recordings. '+error.message};
     }
     picker.value = '';
     if (mode === 'execution') move(comparison.i ?? pos);
@@ -121,7 +126,7 @@ function createMachine(trace, elem, move) {
     return b;
   };
   const note = text => elem('div','explain',text);
-  const label = (ins) => ins ? ins.op + ' ' + (ins.args || '') : 'Outside bytecode capture';
+  const label = (ins) => ins ? ins.op + ' ' + (ins.args || '') : 'Instruction missing from this recording';
   let mode, pos = 0, lastEvent = -1, selected, unmatched;
   const list = () => mode === 'execution' ? events : code;
   const length = () => Math.max(1,list().length);
@@ -149,7 +154,7 @@ function createMachine(trace, elem, move) {
     if (selected && mode !== 'execution' && selected.step == null && events[lastEvent]?.ins === selected && events[lastEvent]?.step != null)
       bar.append(elem('span','ok','Via caller'));
     const select = elem('select','machineSelect');
-    select.setAttribute('aria-label','Bytecode function');
+    select.setAttribute('aria-label','Choose a function in the compiled program');
     for (const f of vm.functions) {
       if (!f.code.length) continue;
       const at = mode === 'execution' ? f.hit : f.first;
@@ -164,7 +169,7 @@ function createMachine(trace, elem, move) {
     bar.append(verdict);
     graph.append(bar);
     if (vm.error) graph.append(note(vm.error));
-    if (vm.limited) graph.append(note('Bytecode preview limited. Some instructions may be unavailable.'));
+    if (vm.limited) graph.append(note('The recording contains only part of the bytecode. Some instructions may be missing.'));
   }
   events.forEach((e,i) => { if (e.ins) e.ins.fn.hit ??= i; });
 
@@ -186,10 +191,10 @@ function createMachine(trace, elem, move) {
   function verify(ins) {
     const f = ins.fn;
     const card = elem('div','machineCard');
-    const status = ins.checked ? 'Instruction checks passed' : 'No passing check recorded';
+    const status = ins.checked ? 'This instruction passed the checks' : 'The recording shows no successful check';
     card.append(elem('strong',ins.checked?'ok':'bad',status),elem('pre','opline',label(ins)));
     if (f.error) card.append(note(f.error));
-    if (f.limited) card.append(note('Verifier notes reached their capture limit.'));
+    if (f.limited) card.append(note('The recording reached its limit for verifier notes. Some notes may be missing.'));
     const rules = ['OPCODE-003(1)'];
     if (ins.checked) rules.push('VM-VER-015(1)');
     if (ins.target != null) rules.push('VM-VER-010(4)');
@@ -203,11 +208,11 @@ function createMachine(trace, elem, move) {
       const name = prefix+i;
       types.append(elem('code',operands.has(name)?'used':'',name+' '+kind));
     });
-    card.append(elem('h3','','Declared frame kinds'),types);
-    card.append(note('This instruction uses the highlighted registers. Their declared types stay the same.'));
+    card.append(elem('h3','','Types of registers and local variables'),types);
+    card.append(note('The highlights show which registers (r) and local variables (l) this instruction uses. Their declared types stay the same.'));
     for (const check of checks) card.append(elem('div','predicate',check));
     const incoming = [...(f.incoming.get(ins.pc) || [])];
-    card.append(elem('h3','',incoming.length > 1 ? 'Control-flow join' : 'Control flow'));
+    card.append(elem('h3','',incoming.length > 1 ? 'Where paths meet' : 'Path through the code'));
     function edge(pc) {
       const peer = byPc.get(key(f.module,f.id,pc));
       return peer ? button('pc '+pc,()=>move(peer.i)) : elem('code','',pc);
@@ -217,7 +222,7 @@ function createMachine(trace, elem, move) {
     if (incoming.length) path.append(' → ');
     path.append(elem('code','ok','pc '+ins.pc));
     if (ins.target != null) path.append(' → ',edge(ins.target));
-    if (f.handlers.includes(ins.pc)) path.append(' · handler entry');
+    if (f.handlers.includes(ins.pc)) path.append(' · start of the error handler');
     card.append(path);
     if (f.handlers.length) {
       const handlers = elem('div','path','Handlers ');
@@ -278,9 +283,9 @@ function createMachine(trace, elem, move) {
     if (e.freed?.length) tags.append(elem('span','','Collected '+e.freed.map(id=>'@'+id).join(', ')));
     box.append(tags);
     const tools = elem('div','path');
-    for (const [ids,title] of [[switches,'Fiber switch'],[allocations,'Allocation'],[collections,'Collection'],[e.ins?.hits,'Next hit']])
+    for (const [ids,title] of [[switches,'Next fiber switch'],[allocations,'Next allocation'],[collections,'Next collection'],[e.ins?.hits,'Next hit']])
       if (ids?.length && (title !== 'Next hit' || ids.length>1)) tools.append(button(title+' ↗',()=>advance(ids)));
-    tools.append(button('Compare run…',()=>picker.click()));
+    tools.append(button('Compare recordings…',()=>picker.click()));
     box.append(tools);
     if (comparison) {
       const detail = elem('div','path',comparison.message);
@@ -293,14 +298,14 @@ function createMachine(trace, elem, move) {
       const {name,seen,changes} = tracked;
       const line = elem('div','path',name+' · '+seen.length+' observations');
       if (seen.length) line.append(button('First',()=>move(seen[0])),button('Last',()=>move(seen.at(-1))));
-      if (changes.length) line.append(button('Next visible mutation',()=>advance(changes)));
+      if (changes.length) line.append(button('Next recorded change',()=>advance(changes)));
       line.append(button('Unpin',()=>{tracked=null; move(pos);}));
       box.append(line);
     }
     graph.append(box);
     const {before,after} = states(pos);
     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-    if (vm.gcEvery) box.append(note('The VM requests garbage collection every '+vm.gcEvery+' allocations.'));
+    if (vm.gcEvery) box.append(note('The virtual machine requests garbage collection every '+vm.gcEvery+' allocations.'));
     const transfer = e.depth !== e.afterDepth;
     function table(title,names,open) {
       const section = elem('details','changes');
@@ -316,20 +321,20 @@ function createMachine(trace, elem, move) {
         list.append(key,elem('code',a!==b?'old':'',a??'—'),elem('code',a!==b?'new':'',b??'—'));
       }
       if (names.length) section.append(list);
-      else section.append(note('This step shows no changes.'));
+      else section.append(note('No values changed in this group.'));
       graph.append(section);
     }
     const heading = elem('div','stateTable header');
     heading.append(elem('span','','Slot'),elem('span','','Before'),elem('span','','After'));
     graph.append(heading);
-    if (transfer) graph.append(note('The active call frame changed. Registers with the same name in the two columns belong to different frames.'));
+    if (transfer) graph.append(note('The program entered or left a function. The same register name now belongs to a different call.'));
     table('Changes',keys.filter(k=>before[k]!==after[k]),true);
     table('Registers',keys.filter(k=>k.startsWith('r')));
     table('Locals',keys.filter(k=>k.startsWith('l')));
     table('Frames',keys.filter(k=>k.startsWith('frame') || k==='awaited by'));
     table('Heap references',keys.filter(k=>k.startsWith('@')));
     const log = elem('div','machineCard');
-    log.append(elem('div','legend','Console · '+vm.console.length+' writes'));
+    log.append(elem('div','legend','Console output · '+vm.console.length+(vm.console.length===1?' message':' messages')));
     for (const line of vm.console.slice(-24)) {
       const idx = events.findIndex(x => x.n >= line.n);
       const row = elem('div','path');
@@ -337,18 +342,18 @@ function createMachine(trace, elem, move) {
       row.append(elem('code',line.n<=e.n?'ok':'',line.text));
       log.append(row);
     }
-    log.append(note('Run outcome · '+vm.outcome + (vm.filter?' · Filter '+vm.filter:'')));
-    graph.append(log,note('Object IDs are local to this run. Previews follow up to 16 references, two levels deep and eight fields per object.'+
-      (vm.clipped?' Frame or slot preview truncated.':'')));
+    log.append(note('Final result · '+vm.outcome + (vm.filter?' · Filter '+vm.filter:'')));
+    graph.append(log,note('Object IDs apply only to this run. Each preview shows up to 16 references across two levels and up to eight fields per object.'+
+      (vm.clipped?'  Some values are missing from the preview.':'')));
   }
   function show() {
     toolbar();
     if (!list().length) {
-      graph.append(note(vm.outcome || 'No instructions were available.'));
+      graph.append(note(vm.outcome || 'This recording has no instructions to display.'));
       return;
     }
     if (unmatched) {
-      graph.append(note('This view has no instruction that matches the selected source step.'),button('First instruction',()=>move(0)));
+      graph.append(note('No instruction in this view matches the selected line. Choose another line or start at the first instruction.'),button('First instruction',()=>move(0)));
       return;
     }
     if (mode === 'execution') return execution(events[pos]);
@@ -359,7 +364,7 @@ function createMachine(trace, elem, move) {
         note(selected.fn.args+' arguments · '+selected.fn.regs.length+' registers · '+selected.fn.locals.length+' locals'));
       if (selected.target != null) {
         const next = byPc.get(key(selected.fn.module,selected.fn.id,selected.target));
-        if (next) card.append(button('Branch to pc '+selected.target,()=>move(next.i)));
+        if (next) card.append(button('Go to instruction at pc '+selected.target,()=>move(next.i)));
       }
       graph.append(card);
     }
@@ -388,9 +393,9 @@ document.body.innerHTML = `
 <header>
   <a class="logo" href="/" aria-label="Return to playground" title="Back to playground">${icon('M2 7 12 2 22 7 12 12Z M2 12l10 5 10-5 M2 17l10 5 10-5', 27)}</a>
   <strong>Caldril</strong><b class="divider">/</b><h1>Explorer</h1>
-  <nav class="modes" aria-label="View"><button id="hil">HIL</button><button id="types">Type algebra</button><button id="storage">Storage</button><button id="checks" title="What the program tests while it runs">Checks</button><button id="diff">Pass diff</button></nav>
+  <nav class="modes" aria-label="Explore the recording"><button id="hil" title="View the compiler’s high-level intermediate language (HIL)">HIL</button><button id="types" title="See how the compiler compares types">Types</button><button id="storage" title="See how Caldril stores each value">Storage</button><button id="checks" title="See which checks the program makes as it runs">Checks</button><button id="diff" title="Compare storage decisions across compiler passes">Changes</button></nav>
   <div class="spacer"></div>
-  <label class="select" title="Go to the first step in a function">
+  <label class="select" title="Choose a function to see its first step">
     <span class="fx">ƒ</span><select aria-label="Jump to function" id="scope"></select>${chevron}
   </label>
   <button id="help" title="Explorer help and keyboard shortcuts" aria-label="Explorer help and keyboard shortcuts">${icon('M2 5h20v14H2z M6 9h.1M10 9h.1M14 9h.1M18 9h.1 M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8', 21)}</button>
@@ -404,13 +409,13 @@ document.body.innerHTML = `
     <div id="code" tabindex="0" aria-label="Source code"></div>
   </section>
   <section id="build">
-    <div class="bar"><h2>${icon('M6 3h12v6H6zM12 9v4M5 17v-4h14v4 M2 17h6v4H2zM16 17h6v4h-6z')}HIL build</h2>
+    <div class="bar"><h2>${icon('M6 3h12v6H6zM12 9v4M5 17v-4h14v4 M2 17h6v4H2zM16 17h6v4h-6z')}HIL operations</h2>
       <span class="spacer"></span>
-      <div class="modes"><button id="structure" title="Group operations by their enclosing region">Structure</button><button id="order" title="Show the order in which operations were emitted">Order</button></div>
+      <div class="modes"><button id="structure" title="Group operations by the part of the program they belong to">Structure</button><button id="order" title="Show operations in the order the compiler created them">Order</button></div>
       <button id="follow" aria-pressed="true" title="Keep the active operation in view">${icon('M2 12h5m10 0h5M12 2v5m0 10v5M12 4a8 8 0 1 0 .001 0M12 11v2',16)}Follow</button>
     </div>
-    <div class="bar" hidden id="analysisBar"><h2 id="topic"></h2><span class="spacer"></span><select id="passes" aria-label="Compare passes" hidden></select><button id="advance"></button></div>
-    <div id="viewport" tabindex="0" aria-label="Operations in emission order"><div id="graph"></div></div>
+    <div class="bar" hidden id="analysisBar"><h2 id="topic"></h2><span class="spacer"></span><select id="passes" aria-label="Choose which two compiler passes to compare" hidden></select><button id="advance"></button></div>
+    <div id="viewport" tabindex="0" aria-label="Operations at the selected step"><div id="graph"></div></div>
   </section>
   <section id="inspect" aria-label="Selected operation">
     <div class="meta"><h2 id="kind"></h2><span id="form"></span></div>
@@ -427,18 +432,18 @@ document.body.innerHTML = `
     <button id="end" title="Last step (End)" aria-label="Last step">${icon('M19 5v14M5 5l10 7-10 7z')}</button>
   </div>
   <label class="select speed"><select id="rate" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>${chevron}</label>
-  <div id="rail"><canvas id="ticks"></canvas><input id="seek" aria-label="Build step" type="range" min="0" max="${n-1}" step="1"><output id="preview" hidden></output></div>
+  <div id="rail"><canvas id="ticks"></canvas><input id="seek" aria-label="Go to a step in the recording" type="range" min="0" max="${n-1}" step="1"><output id="preview" hidden></output></div>
   <label id="counter">Step <input id="number" type="number" aria-label="Go to step" min="1" max="${n}"><span>/ ${n}</span></label>
 </footer>
-<dialog id="guide"><button id="close" aria-label="Close">${icon('M6 6l12 12M6 18 18 6')}</button>
-  <h3>How to explore this recording</h3>
-  <p>Follow the number 12 from the Map to the console. Choose <b>Execution</b> and go to step 409 to see the program print it.</p>
-  <p>Select a line of code to see what Caldril did with it. Select the same line again to see its next operation.</p>
+<dialog id="guide" aria-labelledby="guide-title"><button id="close" aria-label="Close">${icon('M6 6l12 12M6 18 18 6')}</button>
+  <h3 id="guide-title">How to explore this recording</h3>
+  <p>To see the program print <b>12</b>, choose <b>Execution</b>. Enter <b>409</b> in the Step box. To watch from the beginning, select <b>First step</b>, then <b>Play</b>.</p>
+  <p>Select a line of code to see the operation Caldril created for it. Select the same line again to see the next operation for that line.</p>
   <dl><dt>Play or pause</dt><dd>Space</dd><dt>Step back or forward</dt><dd>← &nbsp; →</dd><dt>First or last step</dt><dd>Home &nbsp; End</dd></dl>
-  <p>Caldril translates your code into a high-level intermediate language (<b>HIL</b>). Choose <b>Order</b> to see when the compiler created each operation or <b>Structure</b> to see how they fit together.</p>
-  <p>Use <b>Type algebra</b> to compare types and <b>Storage</b> to see how Caldril stores each value. <b>Pass diff</b> compares two stages of that decision. <b>Checks</b> shows which checks Caldril added or skipped.</p>
-  <p><b>Bytecode</b> lists the instructions. <b>Verifier</b> shows how the virtual machine checked them. <b>Execution</b> shows what changed as each instruction ran.</p>
-  <p class="note">This recording always uses the original code. Edits in the playground stay in the playground.</p>
+  <p>The compiler translates TypeScript into a high-level intermediate language (<b>HIL</b>). Choose <b>Order</b> to see the operations in the order the compiler created them. Choose <b>Structure</b> to see how they fit together.</p>
+  <p><b>Types</b> shows which types the compiler compared. <b>Storage</b> shows how it stores each value. The compiler can try more than once to choose a storage layout. Each attempt is a pass. Choose <b>Changes</b> to compare two passes.</p>
+  <p><b>Checks</b> lists the checks the compiler added or skipped. <b>Bytecode</b> lists the instructions. <b>Verifier</b> shows how the virtual machine checked them before the program ran.</p>
+  <p class="note">This recording uses the original program. You can <a href="/?example=4">edit and run a copy in the playground</a> without changing the recording.</p>
 </dialog>`;
 document.title = trace.name + ' · Caldril Explorer';
 function element(tag, cls, str) {
@@ -534,7 +539,7 @@ function showSource(s) {
     let start = 0;
     const file = files.get(s.file), src = file?.text ?? '';
     if (file?.library && file.text == null) {
-      const why = element('p', 'explain missing', file.library + ' was linked from its object file, which has no source text. To see the source, record it with ');
+      const why = element('p', 'explain missing', file.library + ' comes from an object file that contains no source code. To include the code, make a new recording with ');
       why.append(element('code', '', '--reference ' + file.library + '.rproj'), '.');
       code.append(why);
       return showPosition(a);
@@ -551,7 +556,7 @@ function showSource(s) {
       const ids = lines.get(s.file).get(num);
       if (ids) {
         row.classList.add('mapped');
-        row.title = ids.length + (ids.length === 1 ? ' operation' : ' operations · click to cycle');
+        row.title = ids.length + (ids.length === 1 ? ' operation' : ' operations · select again for the next one');
         row.onclick = () => jump(ids[(ids.indexOf(current) + 1) % ids.length]);
       }
       code.append(row);
@@ -774,7 +779,7 @@ selector.onchange = () => {
 
 function showDiff() {
   if (!attempts.length) {
-    graph.append(element('p','explain',analysis.status || 'Lowering finished in one pass. No retry was needed.'));
+    graph.append(element('p','explain',analysis.status || 'The compiler chose how to store each value in one pass. There is no second pass to compare.'));
     return;
   }
   const left = attempts[transition], right = attempts[transition+1];
@@ -783,10 +788,10 @@ function showDiff() {
     diffSteps.size + (diffSteps.size === 1 ? ' changed step' : ' changed steps')));
   info.append(element('strong','',left.changes.join(' · ')));
   const reasons = {
-    'Table keys':'The same table needs compatible key storage across views.',
-    'Table values':'Different views of the same table need a common value type.',
-    'List elements':'Aliased lists need a shared representation for their elements.',
-    'Callback signatures':'A callback is used through different signatures. Its inputs or result need compatible storage.'
+    'Table keys':'Each view of this table must store keys in a compatible way.',
+    'Table values':'All views of this table need a common type for its values.',
+    'List elements':'Different names refer to the same list. The compiler needs one way to store its elements.',
+    'Callback signatures':'The program calls the same function with different signatures. The compiler needs compatible storage for its inputs and result.'
   };
   info.append(element('p','explain',left.changes.map(c => reasons[c]).join(' ')));
   function links(title,ids) {
@@ -808,15 +813,15 @@ function showDiff() {
   links('Changes',matches.diff);
   graph.append(info);
   if (!left.complete || !right.complete)
-    graph.append(element('p','explain','A pass stopped early. Only slots observed on both sides count as changes.'));
+    graph.append(element('p','explain','One pass stopped early. The comparison counts changes only for storage slots that appear in both passes.'));
   const pairs = compareSlots(current);
   if (!pairs.length || pairs.every(p => p.a && p.b && !p.changed))
-    graph.append(element('p','explain',pairs.length ? 'Same storage at this step.' : 'No slots observed at this step.'));
+    graph.append(element('p','explain',pairs.length ? 'Both passes chose the same storage here.' : 'The recording shows no storage slots at this step.'));
   function side(slot,peer,pass,cls) {
     const state = analysis.selected === pass+1 ? 'Accepted' : attempts[pass].complete ? 'Superseded' : 'Partial';
     const card = panel('Pass ' + (pass+1) + ' · ' + state,cls);
     if (!slot) {
-      card.append(element('div','explain','Not observed'));
+      card.append(element('div','explain','Not recorded in this pass'));
       return card;
     }
     const loc = slot.location + (slot.index == null ? '' : ' #' + slot.index);
@@ -832,7 +837,7 @@ function showDiff() {
     graph.append(pair);
   }
   if (graph.querySelector('.changed .carrier'))
-    graph.append(element('p','explain','A union carrier holds a reference or a boxed scalar. A trailing ? means the slot also allows null.'));
+    graph.append(element('p','explain','A union can store a reference or a single value wrapped in an object. A question mark after the type means the slot can also hold null.'));
 }
 
 function branch(id, name, depth = 0, ancestors = [], peerId) {
@@ -908,9 +913,9 @@ function showChecks(s) {
     graph.append(facts);
   }
   const traps = {
-    TypeMismatch: 'Stops the program when the value has another type.',
-    NullDeref: 'Stops the program when the value is absent.',
-    IntegerOverflow: 'Stops the program when the number is not a whole number in range.'
+    TypeMismatch: 'The program stops if the value has the wrong type.',
+    NullDeref: 'The program stops if the value is missing.',
+    IntegerOverflow: 'The program stops if the number is outside the allowed range or has a fractional part.'
   };
   for (const check of row.runtime) {
     const card = element('div', 'answer check ' + check.kind);
@@ -923,15 +928,15 @@ function showChecks(s) {
   }
   if (!row.runtime.length) graph.append(element('p', 'explain', row.relies.length
     ? 'The compiler added no check to this operation.' : 'This operation has no runtime checks.'));
-  graph.append(element('p', 'explain', 'This list excludes checks that shared functions or the VM perform internally.'));
+  graph.append(element('p', 'explain', 'Shared functions and the virtual machine can also make checks that don’t appear here.'));
 }
 
 function showAnalysis(s) {
   const storage = view === 'storage', row = analysis.rows[current];
   const ids = matches[view];
   selector.hidden = view !== 'diff' || attempts.length < 3;
-  $('topic').textContent = view === 'diff' ? 'Pass diff' : view === 'checks' ? 'Run-time checks' : storage ? 'Storage' : 'Type algebra';
-  $('advance').textContent = view === 'diff' ? 'Next change →' : view === 'checks' ? 'Next check →' : storage ? 'Next storage →' : 'Next comparison →';
+  $('topic').textContent = view === 'diff' ? 'Storage changes' : view === 'checks' ? 'Checks at run time' : storage ? 'Storage' : 'Type comparisons';
+  $('advance').textContent = view === 'diff' ? 'Next change →' : view === 'checks' ? 'Next check →' : storage ? 'Next value →' : 'Next comparison →';
   $('advance').disabled = !ids.length || ids.length === 1 && ids[0] === current;
   viewport.scrollTop = 0;
   if (view === 'diff') return showDiff();
@@ -941,7 +946,7 @@ function showAnalysis(s) {
     return;
   }
   const info = storage
-    ? 'Typed IR  ·  ' + analysis.entry + '  ·  Pass ' + analysis.selected + ' of ' + analysis.passes
+    ? 'Typed code  ·  ' + analysis.entry + '  ·  Pass ' + analysis.selected + ' of ' + analysis.passes
     : 'Assignment checks  ·  ' + row.checks.length + ' at this step';
   graph.append(element('div','legend',info));
   if (!storage) for (const check of row.checks) comparison(check);
@@ -966,14 +971,14 @@ function showAnalysis(s) {
   const own = values(current);
   if (!own && (storage || !row.checks.length)) {
     graph.append(element('p','explain', storage
-      ? 'There is no storage record for this step. The compiler assigns storage only to operations it reaches when it converts HIL to lower-level code.'
+      ? 'The recording shows no storage here. The compiler assigns storage only to operations it reaches as it translates HIL into lower-level code.'
       : 'This operation has no recorded result type or assignment check.'));
   }
   for (const i of s.inputs) values(i);
   if (!storage && row.checks.length)
-    graph.append(element('p','explain','Each comparison shows one question the compiler asked. A later check can refine the answer.'));
+    graph.append(element('p','explain','Each comparison shows how the compiler checked two types. Later checks can narrow the result.'));
   if (storage)
-    graph.append(element('p','explain','Locations and field indices are from lowering, before register allocation. An expression can be used directly without a local.'));
+    graph.append(element('p','explain','These locations and field numbers come from the stage before the compiler assigns registers. It can use an expression directly without storing it in a local variable.'));
 }
 
 let structure = true;
@@ -1097,8 +1102,8 @@ function draw(i,index) {
   $('play').title = previewing ? 'Play from the start (Space)' : 'Play or pause (Space)';
   if (mapped == null) {
     showSource({...s,at:{line:0}});
-    $('kind').textContent = 'VM instruction';
-    $('form').textContent = 'No matching HIL source location';
+    $('kind').textContent = 'Virtual machine instruction';
+    $('form').textContent = 'No matching source line in HIL';
     $('instruction').textContent = machine.label(cursor);
     $('details').replaceChildren();
   } else {

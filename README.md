@@ -4,6 +4,12 @@
 
 The compiler and VM run in a module worker. Editing a program never submits it to a server. The worker fetches the WebAssembly toolchain on the first compile, uses a fresh VM run for each execution and reuses a compiled module while the source and Caldril compiler level stay the same. Stop terminates the worker. Shared URLs carry source and settings in the fragment. Only share code you intend to disclose.
 
+## Check the wording
+
+Use [ISO 24495-1:2023](https://www.iso.org/standard/78907.html) as a plain-language guide. Start with what the reader wants to do. Say where to run each command, what to expect and how to fix a common mistake. Use the same names as the controls and keep exact API names searchable.
+
+Ask someone new to Caldril to print a message, fix a missing score and choose between the SDK and the command-line tools. Ask a host developer to resume a paused program and explain what happens if a reply arrives twice. Watch where they hesitate, revise those instructions and try again.
+
 ## Update the SDK guides
 
 Set the public system revision, NuGet package version and embedding revision together in `scripts/runtime.mjs`. Copy the embedding repository’s `examples/dotnet` and `examples/durable` projects into `samples/catalog` and `samples/approval` respectively, keeping the license and instructions. The build checks the project versions, renders the guest programs from those files and creates both downloads. Test each extracted project against NuGet before deploying.

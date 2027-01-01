@@ -1,3 +1,4 @@
+import {searchPages} from './search.js';
 import {grantCommand} from './grants.js';
 
 const $=s=>document.querySelector(s);
@@ -11,38 +12,6 @@ mobile.onclick=()=>menu(!$('.header').classList.contains('open'));
 document.addEventListener('click',event=>{if(!mobile.contains(event.target))menu(false)});
 const mod=/Mac|iPad|iPhone/.test(navigator.platform)?'⌘':'Ctrl';
 $('.search-button kbd').textContent=mod+' K';
-const destination=[
-  ['TypeScript playground','Edit, compile, run and download .rmod modules','/'],
-  ['Guided exercises','Console access, types, instruction limits and promises','/tutorials'],
-  ['Get started with Caldril','Your first TypeScript program','/guide'],
-  ['Embed Caldril in .NET','Install the SDK from NuGet and use the Native AOT compiler','/embedding'],
-  ['Call a catalog from TypeScript','Expose a C# service and grant read access','/embedding#catalog'],
-  ['C and C++ SDK','Download native libraries and build the CMake examples','/embedding#native'],
-  ['NuGet packages','Compare Caldril, Caldril.Durable, Caldril.Durable.Memory, Caldril.Durable.Files and Caldril.Durable.Sql for PostgreSQL or SQL Server','/embedding#packages'],
-  ['Durable execution','Pause and resume a program in a new process with a snapshot','/durable'],
-  ['Approval example','Download a .NET project and try a repeated reply','/durable#approval'],
-  ['Durable limits','Expire a snapshot or limit waiting, pauses and recovery work','/durable#limits'],
-  ['Recover a run','Handle retries, duplicate replies and worker leases with DurableHost','/durable#recovery'],
-  ['Build from source','Install the tools on Windows or Linux','/guide#install'],
-  ['Run a program','Use caldril-compile and caldril-run on familytree.ts','/guide#first'],
-  ['Capabilities and grants','Build a command with --allow for console, files (fs), clock, arguments (args) and spawn','/hosting#grants'],
-  ['Pass on permissions','Delegate rights when you spawn a child isolate','/hosting#delegation'],
-  ['Read a file','Try fs:read with a local text file','/hosting#local'],
-  ['Providers','Find classes with provide and providers in a library','/hosting#providers'],
-  ['Host-defined services','Register a custom .NET service and grant access','/hosting#services'],
-  ['Natives','Inspect a typed host function with CALL_NATIVE','/hosting#natives'],
-  ['Host permissions','Limit instructions and allow console output','/guide#host'],
-  ['Caldril compiler levels','Compare Caldril levels 2, 3 and 4 for TypeScript. Learn where level 1 fits.','/guide#levels'],
-  ['Fix common compile errors','Check Caldril rules for comparisons, loops, var, array items and missing values','/guide#rules'],
-  ['Rules for coding agents','Copy instructions for Caldril level 2, 3 or 4','/guide#agents'],
-  ['Command-line tools (CLI)','Index, compile, run, debug, trace and disassemble','/guide#tools'],
-  ['Run inside your app','C++, .NET and WebAssembly hosts','/guide#embed'],
-  ['Source repositories','Find the source code, tests and specification','/guide#source'],
-  ['Code Mode MCP','Build a local server for TypeScript queries','/knowledge'],
-  ['Run a knowledge query','Find rules with no linked test in the example data','/knowledge#query'],
-  ['Download the starter','Run a local MCP server with Node.js','/knowledge#server'],
-  ...[['hil','HIL'],['types','Type algebra'],['storage','Storage'],['checks','Checks'],['diff','Pass diff'],['bytecode','Bytecode'],['verifier','Verifier'],['execution','Execution']].map(([id,label])=>['Explorer · '+label,'Inspect the recorded maptrace.ts run','/explorer#'+id])
-];
 const dialog=$('.search'), input=$('.search input'), list=$('.results');
 let selection=0;
 function highlight(n) {
@@ -53,10 +22,8 @@ function highlight(n) {
   entries[selection].scrollIntoView({block:'nearest'});
 }
 function results(){
-  const terms=input.value.toLowerCase().trim().split(/\s+/);
   list.replaceChildren();
-  for(const [label,desc,url] of destination){
-    if(!terms.every(t=>(label+' '+desc).toLowerCase().includes(t)))continue;
+  for(const [label,desc,url] of searchPages(input.value)){
     const link=document.createElement('a');
     link.href=url;
     const title=document.createElement('strong');
@@ -67,7 +34,7 @@ function results(){
     link.onclick=()=>dialog.close();
     list.append(link);
   }
-  if(!list.children.length)list.textContent='No matches. Try “levels”, “limits” or “compile”.';
+  if(!list.children.length)list.textContent='No results. Try a shorter search, such as “print”, “grant” or “pause”.';
   highlight(0);
 }
 function openSearch(){
@@ -150,6 +117,7 @@ if(agentLevel) {
 const decisions=$('.decisions');
 if(decisions){
   decisions.hidden=false;
+  $('#preview-instructions').hidden=false;
   const choices=all('[data-choice]');
   for(const button of choices){
     button.onclick=()=>{

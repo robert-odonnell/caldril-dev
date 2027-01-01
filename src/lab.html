@@ -7,6 +7,11 @@
       <button class="icon-button" id="share" title="Share a link to this program" aria-label="Share a link to this program" disabled data-init>@i(Link2)</button>
     </div>
   </div>
+  <div class="versions" role="group" aria-label="Choose a version of the scores example" hidden></div>
+  <div class="eligibility" hidden>
+    <span id="supported"></span>
+    <a href="/guide#levels" target="_blank" rel="noopener">Compare examples @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
+  </div>
   <div class="exercise" hidden>
     <div class="task"><div><span class="mini-label" id="lesson-count"></span><p id="goal"></p></div>
       <details><summary>@i(Lightbulb) Hint</summary><div class="hint"></div></details>
@@ -28,7 +33,7 @@
           <button class="icon-button" id="copy-code" title="Copy source" aria-label="Copy source" disabled data-init>@i(Copy)</button>
         </div>
       </div>
-      <div class="editor-area"><div id="editor" aria-label="Source pane"><pre id="starter"><code>@starter</code></pre></div><pre id="fixture-source" tabindex="0" hidden></pre></div>
+      <div class="editor-area"><div id="editor" aria-label="Source pane"><pre id="starter"><code>@starter</code></pre></div><pre id="fixture-source" tabindex="0" aria-label="kn.ts, read only" hidden>@fixture</pre></div>
     </div>
     <div class="result-pane">
       <div class="bar"><span class="label">@i(SquareTerminal) Output</span>
@@ -40,6 +45,7 @@
         <div class="loader" hidden><span class="spinner"></span><span id="phase"></span></div>
         <span class="run-summary" hidden></span>
         <pre id="stdout" hidden></pre>
+        <div class="comparison" hidden><span></span><pre></pre></div>
         <details class="error-details" hidden><summary>Technical details</summary><pre id="stderr" hidden></pre></details>
         <div class="issues"></div>
       </div>
@@ -61,7 +67,7 @@
   </div>
   <div class="coach" hidden>
     <div id="check-heading" aria-live="polite"></div>
-    <div class="quiz" hidden><h3 id="question"></h3><div class="answers"></div>
+    <div class="quiz" hidden><h3 id="question"></h3><div class="answers" role="group" aria-labelledby="question"></div>
       <p id="feedback" role="status"></p><button id="advance" class="btn" hidden><span>Next exercise</span> @i(ArrowRight)</button>
     </div>
   </div>

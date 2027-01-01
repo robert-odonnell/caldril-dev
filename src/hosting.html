@@ -1,0 +1,91 @@
+<main class="container docs hosting-guide" id="main">
+<aside class="side">
+  <p class="mini-label">Hosting</p>
+  <a href="#grants">Capabilities and grants</a>
+  <a href="#delegation">Child programs</a>
+  <a href="#local">Try a file grant</a>
+  <p class="mini-label">Advanced topics</p>
+  <a href="#providers">Providers</a>
+  <a href="#services">Services</a>
+  <a href="#natives">Natives</a>
+  <p class="mini-label">Resources</p>
+  <a href="/hosting-examples.zip" download>Example files @i(Download)</a>
+  <a href="/guide#install">Build the tools @i(ArrowRight)</a>
+  <a href="/guide#host">Instruction limits @i(ArrowRight)</a>
+</aside>
+<article class="prose" id="grants">
+  <div class="mini-label">Hosting Caldril</div>
+  <h1>Capabilities and grants</h1>
+  <p class="lead">A capability is something a program can do, such as read a file. A grant gives the program permission to use it. Your app is the host. It chooses the grants for each run.</p>
+  <p>The <a href="/?example=1">browser playground</a> offers only <code>console:write</code>. On your computer, <code>caldril-run</code> starts without service grants. Choose the rights you need below to build a command. This page only prepares the command.</p>
+  <form id="grant-builder" aria-label="Choose command-line grants">
+    <div class="grants-heading"><strong>Standard capabilities</strong><button type="button" id="clear-grants">Clear all</button></div>
+    @grantList
+    <div class="custom-grant">
+      <div><strong>Host-defined services</strong><span>The host registers a service and grants the rights in its contract.</span></div>
+      <a class="arrow-link" href="#services">See an example @i(ArrowRight)</a>
+    </div>
+    <div class="snippet grant-preview"><div>Your command<button type="button">@i(Copy) Copy</button></div><pre id="grant-command" aria-live="polite">@grantCommand</pre></div>
+  </form>
+  <p>Replace <code>program.rmod</code> with your module’s file name. Each <code>--allow</code> names a service and its rights. For example, <code>fs:read,write</code> lets a program read and write files. A service name on its own grants every right for that service, including <code>delegate</code>.</p>
+  <p>Use <code>invoke</code> to let a program call an operation, such as reading the clock. Your <a href="/guide#levels">Caldril compiler level</a> and <a href="/guide#host">instruction limit</a> are separate settings.</p>
+  <section id="delegation">
+    <h2>Pass a right to a child program</h2>
+    <p>With <code>spawn:invoke</code>, a program can start a child called an <strong>isolate</strong>. Each isolate has its own memory. The parent chooses which grants to pass to the child when it starts.</p>
+    <p>To pass on console output, the parent needs both <code>console:write</code> and <code>console:delegate</code>. The parent can give the child just <code>write</code>. The child can then print, but it cannot pass that right on.</p>
+    <a class="arrow-link" href="@github/blob/main/examples/dispatch.ts">See how the dispatch example gives a worker access to the clock @i(ArrowUpRight)</a>
+  </section>
+  <section id="local">
+    <h2>Try a file grant on your computer</h2>
+    <p><a href="/guide#install">Build the command-line tools</a> and add the <code>bin</code> directory to your PATH. Download and extract the examples. Open a terminal in the <code>hosting-examples</code> folder.</p>
+    <a class="btn primary" href="/hosting-examples.zip" download>@i(Download) Download examples</a>
+    <p>The program reads <code>message.txt</code> from the example folder and prints its contents. The file service decides which paths a program can open. The <code>fs:read</code> grant applies to that service and does not limit access to a single file.</p>
+    <div class="snippet"><div>message.ts<button>@i(Copy) Copy</button></div><pre>@sample(message.ts)</pre></div>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>caldril-compile message.ts
+caldril-run message.rmod --allow fs:read --allow console:write</pre></div>
+    <p>The program prints <strong>Hello from a file</strong>. Remove <code>--allow fs:read</code> and run the second command again. Caldril stops the program at the file request and reports <code>GrantMissing</code>.</p>
+  </section>
+  <section id="providers">
+    <div class="mini-label">Advanced topics</div>
+    <h2>Providers</h2>
+    <p>A provider is a class that implements an interface. Use providers when several libraries can do the same job and your program needs to find them. For example, a shop can offer several discounts.</p>
+    <p>In the <a href="/hosting-examples.zip" download>example files</a>, <code>Offers</code> identifies the group of discount providers. The library calls <code>provide</code> to add <code>SummerSale</code> to the group.</p>
+    <div class="snippet"><div>offers.ts<button>@i(Copy) Copy</button></div><pre>@sample(offers.ts)</pre></div>
+    <p>The program calls <code>providers(Offers)</code> to find the classes and <code>create()</code> to make a new instance of each one. Finding a class gives it no extra permissions.</p>
+    <div class="snippet"><div>main.ts<button>@i(Copy) Copy</button></div><pre>@sample(main.ts)</pre></div>
+    <p>Build the library first. Then link its object file, <code>Shop.rhil</code>, into the program. These commands print <strong>10% off</strong>.</p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>caldril-compile Shop.rproj -o Shop.rhil
+caldril-compile main.ts -r Shop.rhil
+caldril-run main.rmod --allow console:write</pre></div>
+    <a class="arrow-link" href="@github/blob/main/examples/dispatch/carriers.ts">See a library with three providers @i(ArrowUpRight)</a>
+  </section>
+  <section id="services">
+    <h2>Services</h2>
+    <p>A service handles a request from a program and returns a response. Use a service when the program needs something outside the virtual machine, such as file contents or data from your app.</p>
+    <p>The <a href="@vm/tree/main/hosting/dotnet/examples/Greeter">Greeter example</a> adds a service to a .NET host. Its <code>greet</code> operation takes a name and returns a greeting.</p>
+    <ol class="steps">
+      <li><strong>Define the contract.</strong> In <a href="@vm/blob/main/hosting/dotnet/examples/Greeter/contracts/greeter.json">greeter.json</a>, the service has ID <code>16</code>, version <code>3</code> and an operation called <code>greet</code> that requires <code>invoke</code>. Hosts can choose IDs from 16 to 255.</li>
+      <li><strong>Register the service.</strong> The <a href="@vm/blob/main/hosting/dotnet/examples/Greeter/host/Program.cs">host</a> connects the contract to the code that answers the requests.</li>
+      <li><strong>Grant access.</strong> The host gives the program permission to call the service. Registering it alone gives the program no access.</li>
+      <li><strong>Send a request.</strong> The <a href="@vm/blob/main/hosting/dotnet/examples/Greeter/program/greeter.ts">TypeScript client</a> calls <code>greet("Caldril")</code>. It also needs console output to print the reply.</li>
+    </ol>
+    <div class="snippet"><div>From the .NET host</div><pre>var greeter = new GreeterServiceDispatcher(new GreeterService());
+machine.RegisterService(greeter);
+machine.GrantRoot(greeter);</pre></div>
+    <p>Run this example with the Greeter host. The standard command-line runner only recognises the five built-in capabilities above.</p>
+    <a class="arrow-link" href="https://github.com/robert-odonnell/caldril-contracts/tree/main/services">Read the standard service contracts @i(ArrowUpRight)</a>
+  </section>
+  <section id="natives">
+    <h2>Natives</h2>
+    <p>A native is a function your host implements and the program calls directly. Use one when you want to expose a specific operation through a typed interface. A service uses request and response messages instead.</p>
+    <p>In this example, <code>Catalog.title</code> looks up a product name. The declaration tells Caldril which library, version and right the host must supply.</p>
+    <div class="snippet"><div>catalog.ts<button>@i(Copy) Copy</button></div><pre>@sample(catalog.ts)</pre></div>
+    <p>To see what the compiler asks the host for, run these commands in the <a href="/hosting-examples.zip" download>example folder</a>.</p>
+    <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>caldril-compile catalog.ts
+caldril-disassemble catalog.rmod</pre></div>
+    <p>Look for <code>shop.catalog@1</code>, <code>Catalog.title</code> and <code>CALL_NATIVE</code>. To run this program, your host must register version 1 of <code>shop.catalog</code>, implement the method with the matching signature and grant the library’s <code>read</code> right. The program also needs <code>console:write</code> to print the title.</p>
+    <p>The standard runner reports a missing library. A file grant such as <code>fs:read</code> cannot grant access to the catalog.</p>
+    <a class="arrow-link" href="@vm/blob/main/hosting/dotnet/Caldril.Hosting.Tests/LinkedNativeTests.cs">See how a .NET host registers a native and checks its rights @i(ArrowUpRight)</a>
+  </section>
+</article>
+</main>

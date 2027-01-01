@@ -1,3 +1,5 @@
+import {grantCommand} from './grants.js';
+
 const $=s=>document.querySelector(s);
 const all=s=>[...document.querySelectorAll(s)];
 const mobile=$('.mobile-menu');
@@ -15,6 +17,12 @@ const destination=[
   ['Get started with Caldril','Your first TypeScript program','/guide'],
   ['Build from source','Install the tools on Windows or Linux','/guide#install'],
   ['Run a program','Use caldril-compile and caldril-run on familytree.ts','/guide#first'],
+  ['Capabilities and grants','Build a command with --allow for console, files (fs), clock, arguments (args) and spawn','/hosting#grants'],
+  ['Pass on permissions','Delegate rights when you spawn a child isolate','/hosting#delegation'],
+  ['Read a file','Try fs:read with a local text file','/hosting#local'],
+  ['Providers','Find classes with provide and providers in a library','/hosting#providers'],
+  ['Host-defined services','Register a custom .NET service and grant access','/hosting#services'],
+  ['Natives','Inspect a typed host function with CALL_NATIVE','/hosting#natives'],
   ['Host permissions','Limit instructions and allow console output','/guide#host'],
   ['Caldril compiler levels','Compare Caldril levels 2, 3 and 4 for TypeScript. Learn where level 1 fits.','/guide#levels'],
   ['Fix common compile errors','Check Caldril rules for comparisons, loops, var, array items and missing values','/guide#rules'],
@@ -99,12 +107,35 @@ for(const btn of all('[data-os]')){
   };
 }
 if(navigator.platform.startsWith('Win'))$('[data-os="windows"]')?.click();
+const grants=$('#grant-builder');
+if(grants){
+  const rights=Array.from(grants.querySelectorAll('input[name="right"]'));
+  const command=$('#grant-command');
+  const clear=$('#clear-grants');
+  function updateGrants(){
+    const selected=new Set(rights.filter(input=>input.checked).map(input=>input.value));
+    command.textContent=grantCommand(selected);
+    clear.disabled=!selected.size;
+    const copy=grants.querySelector('.snippet button');
+    copy.lastChild.textContent=' Copy';
+  }
+  grants.onchange=updateGrants;
+  grants.onsubmit=event=>event.preventDefault();
+  clear.onclick=()=>{
+    for(const input of rights)input.checked=false;
+    updateGrants();
+  };
+  updateGrants();
+}
 const agentLevel=$('#agent-level');
 if(agentLevel) {
   const showRules=()=>{
     for(const pre of all('[data-rules]'))pre.hidden=pre.dataset.rules!==agentLevel.value;
   };
-  agentLevel.onchange=showRules;
+  agentLevel.onchange=()=>{
+    showRules();
+    $('.agent-rules button').lastChild.textContent=' Copy';
+  };
   showRules();
 }
 
@@ -119,10 +150,14 @@ for(const block of all('.snippet')){
   };
 }
 
+function updateFocus(target) {
+  if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+  else target.removeAttribute('tabindex');
+}
 const scrollableExamples = new ResizeObserver(entries => {
-  for (const {target} of entries) {
-    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
-    else target.removeAttribute('tabindex');
-  }
+  for (const {target} of entries) updateFocus(target);
 });
-all('.snippet pre, .table-box').forEach(element => scrollableExamples.observe(element));
+const examples = all('.snippet pre, .table-box');
+examples.forEach(element => scrollableExamples.observe(element));
+// A font swap can widen a line without changing the size of its container.
+document.fonts.ready.then(() => examples.forEach(updateFocus));

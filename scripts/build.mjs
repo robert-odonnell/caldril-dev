@@ -2,10 +2,24 @@ import {readFile, copyFile} from 'node:fs/promises';
 import {zipSync} from 'fflate';
 import {start,read,put,render,meta,bundle,config} from './assets.mjs';
 import {runtime} from './runtime.mjs';
-import {courses,scores} from '../src/programs.js';
+import {courses,scores,scoreExamples,levelLabel} from '../src/programs.js';
+import {grants,grantCommand} from '../src/grants.js';
 import {agentRules} from '../src/agent-rules.js';
+import {javascript} from '@codemirror/lang-javascript';
+import {classHighlighter, highlightCode} from '@lezer/highlight';
 
 const escape = value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+
+// Use the editor's TypeScript parser for the read-only views, including the no-JS guide.
+const ts=javascript({typescript:true}).language.parser;
+function highlighted(source){
+  let html='';
+  highlightCode(source,ts.parse(source),classHighlighter,(value,classes)=>{
+    const text=escape(value);
+    html+=classes ? `<span class="${classes}">${text}</span>` : text;
+  },()=>{html+='\n'});
+  return html;
+}
 
 await start();
 const engine=await runtime();
@@ -19,6 +33,7 @@ const pages={
   index:['TypeScript playground','Edit TypeScript and run it in your browser. Choose how Caldril checks the code, set permissions and download the compiled program.','/'],
   tutorials:['Guided TypeScript exercises','Try four Caldril exercises. Let a program print, fix a type error, limit a loop and read a value from a promise.','/tutorials'],
   guide:['Developer guide','Run TypeScript in your browser or on Windows and Linux. Compare Caldril compiler levels, set permissions and limit how much work a program can do.','/guide'],
+  hosting:['Capabilities, grants and hosting','Choose Caldril grants for files, console, clock, arguments and child programs. Learn how to use providers, services and natives in your app.','/hosting'],
   knowledge:['Find missing test links with Code Mode MCP','Use TypeScript to find rules that have code but no linked test. Try the example in your browser or run the MCP server on your computer.','/knowledge'],
   embed:['Embedded playground','The interactive Caldril TypeScript playground.','/'],
   explorer:['Execution explorer','See how Caldril compiles and runs a TypeScript program. Follow a value through a promise in a recording of 443 steps.','/explorer'],
@@ -28,7 +43,7 @@ const navbar=active=>`<a class="skip" href="#main">Skip to content</a>
 <header class="header">
 <nav class="container" aria-label="Primary">
   <a class="brand" href="/" aria-label="Caldril.dev home">@mark<span>Caldril<span class="suffix">.dev</span></span></a>
-  <div id="nav-links">${[['index','Playground'],['guide','Guide'],['explorer','Explorer'],['knowledge','Code Mode MCP']].map(([slug,text])=>`<a href="${pages[slug][2]}" ${(active==='tutorials'?'index':active)===slug?'aria-current="page"':''}>${text}</a>`).join('')}</div>
+  <div id="nav-links">${[['index','Playground'],['guide','Guide'],['hosting','Hosting'],['explorer','Explorer'],['knowledge','Code Mode MCP']].map(([slug,text])=>`<a href="${pages[slug][2]}" ${(active==='tutorials'?'index':active)===slug?'aria-current="page"':''}>${text}</a>`).join('')}</div>
   <div class="head-tools">
     <button class="search-button" type="button" title="Search documentation" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog">@i(Search)<span>Search</span> <kbd>Ctrl K</kbd></button>
     <a href="${github}" class="icon-button nav-gh" aria-label="Caldril on GitHub">@i(Github)</a>
@@ -39,7 +54,7 @@ const navbar=active=>`<a class="skip" href="#main">Skip to content</a>
 </header>
 <dialog class="search" aria-label="Find documentation"><div class="search-field">@i(Search)<input type="search" autocomplete="off" placeholder="Search guides, tools and examples" aria-label="Search guides, tools and examples"><button class="icon-button" aria-label="Close search">@i(X)</button></div><div class="results"></div><div class="help">↑ ↓ Navigate <span>↵ Open</span><span>Esc Close</span></div></dialog>`;
 const footer=`<footer class="container footer">
-  <a class="brand" href="/">@mark Caldril<span class="suffix">.dev</span></a>
+  <a class="brand" href="/">@mark <span>Caldril. <span class="motto">Guest code. House rules.</span></span></a>
   <a href="@github/blob/main/LICENSE">MIT license</a>
   <a href="/licenses/compiler.txt">Notices</a>
   <a href="@github/issues">Report an issue</a>
@@ -77,25 +92,55 @@ function head(key) {
 </head>`;
 }
 const script=key=>`<script type="module" src="${assets[key+'.js']}"></script>`;
-for(const key of ['index','tutorials','guide','knowledge','embed','404']) {
+const defaultGrants=new Set(['console:write']);
+const grantList=grants.map(({id,name,action,rights})=>`
+    <div id="${id}" class="grant-row" role="group" aria-labelledby="${id}-name">
+      <div><strong id="${id}-name">${name}</strong> <code>${id}</code><span>${action}</span></div>
+      <div class="rights">${rights.map(right=>{
+        const key=id+':'+right;
+        return `<label><input type="checkbox" name="right" value="${key}" aria-label="${key}" ${defaultGrants.has(key)?'checked':''}> ${right}</label>`;
+      }).join('')}</div>
+    </div>`).join('');
+const levelExamples=scoreExamples.map(example=>
+  `<a href="/?example=${courses.play.indexOf(example)}"><strong>${example.variant}</strong><span>${levelLabel(example)}</span>@i(ArrowRight)</a>`
+).join('');
+const hostingExamples={};
+for(const file of ['README.md','Shop.rproj','offers.ts','main.ts','message.ts','message.txt','catalog.ts']){
+  const source=await read('hosting-examples/'+file);
+  hostingExamples['hosting-examples/'+file]=[new TextEncoder().encode(source),{mtime:new Date('2026-01-01T12:00:00Z')}];
+}
+await put('hosting-examples.zip',zipSync(hostingExamples,{level:9}));
+
+for(const key of ['index','tutorials','guide','hosting','knowledge','embed','404']) {
   const shell=key!=='embed';
   const lab=['index','tutorials','knowledge','embed'].includes(key);
   const mode=key==='index'?'play':key==='tutorials'?'learn':key;
   const first=courses[mode==='embed'?'play':mode]?.[0];
   const box=lab ? labHTML.replace('@worker',assets['worker.js']).replace('@mode',mode).replace('@size',engine.size)
-    .replace('@starter',()=>escape(first.src)).replace('@filename',()=>escape(first.filename)) : '';
+    .replace('@starter',()=>escape(first.src)).replace('@filename',()=>escape(first.filename))
+    .replace('@fixture',()=>key==='knowledge'?highlighted(first.files['kn.ts']):'') : '';
   let body=key==='embed'?'@box':key==='404'?'<main id="main" class="container missing"><h1>Page not found</h1><p>There’s no page at this address.</p><a href="/" class="btn primary">Open the playground @i(ArrowRight)</a></main>':await read('src/'+key+'.html');
   if(key==='guide'){
     body=body.replace('@levels',()=>levels).replace('@scores',()=>escape(scores.src))
+      .replace('@levelExamples',()=>levelExamples)
       .replace('@exampleIndex',String(courses.play.indexOf(scores)))
       .replace('@agentRules',()=>[4,3,2].map(level=>
         `<pre data-rules="${level}"${level===4?'':' hidden'}>${escape(agentRules(level))}</pre>`
       ).join(''));
   }
+  if(key==='hosting'){
+    body=body.replace('@grantList',()=>grantList)
+      .replace('@grantCommand',grantCommand(defaultGrants))
+      .replaceAll('@vm','https://github.com/robert-odonnell/caldril-vm')
+      .replace(/@sample\(([\w.-]+)\)/g,(_,file)=>{
+        const [source]=hostingExamples['hosting-examples/'+file];
+        return highlighted(new TextDecoder().decode(source).trimEnd());
+      });
+  }
   if(key==='knowledge'){
     for (const file of ['kn.ts','server.mjs']) {
       const source=await read('knowledge-mcp/'+file);
-      body=body.replace('@file('+file+')',()=>escape(source));
+      body=body.replace('@file('+file+')',()=>highlighted(source));
     }
   }
   const html=head(key)+'<body class="'+key+'">'+(shell?navbar(key):'')+body.replace('@box',()=>box)
@@ -111,6 +156,6 @@ for(const file of ['kn.ts','main.ts','count.ts','package.json','package-lock.jso
   archive['knowledge-mcp/'+file]=[new Uint8Array(await readFile('knowledge-mcp/'+file)),{mtime:new Date('2026-01-01T12:00:00Z')}];
 }
 await put('knowledge-mcp.zip',zipSync(archive,{level:9}));
-await meta('https://caldril.dev',['/','/tutorials','/guide','/knowledge','/explorer']);
+await meta('https://caldril.dev',['/','/tutorials','/guide','/hosting','/knowledge','/explorer']);
 await config({app:'dev',extra:[{route:'/engine/*',headers:{'Cache-Control':'public, max-age=31536000, immutable'}}]});
 console.log('Built caldril.dev in dist');

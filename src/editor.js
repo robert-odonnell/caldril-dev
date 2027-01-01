@@ -9,7 +9,7 @@ import {tags as t} from '@lezer/highlight';
 
 const syntax = HighlightStyle.define([
   {tag:[t.keyword,t.controlKeyword,t.modifier,t.operatorKeyword],color:'#d4a1ff'},
-  {tag:[t.string,t.regexp,t.special(t.string)],color:'#87e9b9'},
+  {tag:[t.string,t.regexp,t.special(t.string)],color:'#f1c18a'},
   {tag:[t.number,t.bool,t.null,t.atom],color:'#ffbd83'},
   {tag:[t.typeName,t.className,t.namespace],color:'#74c5ff'},
   {tag:[t.function(t.variableName),t.function(t.propertyName)],color:'#91dafe'},

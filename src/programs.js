@@ -16,7 +16,7 @@ console.log("Total $" + (basket - saved));`,
   prompt:'Change the basket total from 150 to 80. Run the code again. Does the discount still apply?'
 };
 export const scores = {
-  name:'Caldril levels', filename:'scores.ts',
+  name:'Caldril levels', filename:'scores.ts', variant:'With a fallback',
   src:`function firstScore(scores: number[]): number {
   return scores[0] ?? 0;
 }
@@ -26,5 +26,26 @@ console.log(firstScore(scores));`,
   expected:'42',
   prompt:'Remove ?? 0 from the return line. Compile at Caldril level 4, then try level 3. Compare the results.'
 };
-export const playground = [discount,...examples,scores];
+const directRead = {
+  ...scores, variant:'Direct read', maxLevel:3,
+  src:scores.src.replace(' ?? 0',''),
+  prompt:'Switch to Caldril level 4. It asks you to handle a missing score. Add ?? 0 to the return line and try again.'
+};
+const legacyVar = {
+  ...scores, variant:'Using var', maxLevel:2,
+  src:scores.src.replace('const scores:', 'var scores:'),
+  prompt:'Switch to Caldril level 3 or 4. Replace var with const, then run the program again.'
+};
+export const scoreExamples=[scores,directRead,legacyVar];
+export const compilerLevels=[4,3,2];
+export function levelsFor(item) {
+  return compilerLevels.filter(level=>level<=(item.maxLevel??4));
+}
+export function levelLabel(item) {
+  const accepted=levelsFor(item);
+  if(accepted.length===1)return 'Level '+accepted[0]+' only';
+  return 'Levels '+accepted.slice(0,-1).join(', ')+' and '+accepted.at(-1);
+}
+// Existing shared links refer to these positions. Append new variants at the end.
+export const playground = [discount,...examples,...scoreExamples];
 export const courses = {play:playground, learn:examples, knowledge:lessons};

@@ -1,5 +1,6 @@
 import {createEditor} from './editor.js';
-import {courses,scores} from './programs.js';
+import {assessRun} from './outcome.js';
+import {courses,scores,levelLabel,levelsFor} from './programs.js';
 import {encodeProgram,decodeProgram} from './share.js';
 
 const $ = s=>document.querySelector(s);
@@ -16,13 +17,14 @@ let active=0,worker=null,timeout=null,busy=false,warmed=false,showFile=false;
 let currentBytes,outputText='',toastTimer;
 let progress=[];
 try { const stored=JSON.parse(localStorage.getItem(storageKey)); if(Array.isArray(stored))progress=stored; } catch {}
-const initial=x=>({source:x.src,allow:!teach||!x.off,budget:teach&&x.zero?0:1000000,level:4,hit:false,done:false});
+const initial=x=>({source:x.src,allow:!teach||!x.off,budget:teach&&x.zero?0:1000000,level:x.maxLevel??4,hit:false,done:false,tried:[]});
 const drafts=items.map(initial);
 const editor=createEditor($('#editor'),source=>{
   drafts[active].source=source;
   queueMicrotask(invalidate);
 },()=>start(false));
 const labels=$('.example-nav'),picker=$('.example-picker select');
+const versions=$('.versions');
 const feedback=$('#feedback');
 const chooser=$('#share-box');
 const levelGuide=$('#level-dialog');
@@ -39,9 +41,11 @@ function state(label,kind) {
   const node=$('.run-state');
   node.textContent=label;
   node.dataset.state=kind;
+  $('.coach').dataset.outcome=kind;
   $('#announcer').textContent=label;
 }
 function print(out='',err='',summary='',showDetails=true) {
+  $('.comparison').hidden=true;
   const details=$('.error-details');
   details.hidden=!err;
   details.open=!!err && showDetails;
@@ -69,11 +73,13 @@ function clean(){
 function invalidate(){
   const d=drafts[active];
   d.hit=d.done=false;
+  d.tried=[];
   if (teach && progress.includes(active)) {
     progress=progress.filter(x=>x!==active);
     save();
   }
   badges();
+  showLevels();
   clean();
   if(teach)lesson();
   if(location.hash.startsWith('#code='))history.replaceState(null,'',location.pathname+location.search);
@@ -81,10 +87,28 @@ function invalidate(){
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(progress))}catch{}}
 function badges(){
   Array.from(labels.children).forEach((button,i)=>{
-    button.setAttribute('aria-pressed',String(active===i));
+    button.setAttribute('aria-pressed',String(items[active].variant?items[i]===scores:active===i));
     button.classList.toggle('finished',teach&&progress.includes(i));
     picker.options[i].textContent=(teach&&progress.includes(i)?'✓ ':'')+items[i].name;
   });
+}
+function showLevels(){
+  const item=items[active], draft=drafts[active];
+  versions.hidden=!item.variant;
+  for(const button of versions.children)button.setAttribute('aria-pressed',String(Number(button.value)===active));
+  const row=$('.eligibility');
+  row.hidden=false;
+  const accepted=levelsFor(item);
+  const label=levelLabel(item);
+  const original=item.src===draft.source;
+  const rejects=!accepted.includes(draft.level);
+  row.dataset.warning=String(original && rejects);
+  $('#supported').textContent=original && rejects ?
+    `Caldril level ${draft.level} rejects this example. Try level ${accepted[0]}.` :
+    (original?'Compiles at Caldril ':'Original example · Caldril ')+label.toLowerCase();
+  const compare=row.querySelector('a');
+  compare.href=item.variant ? '/guide#levels' : '/?example='+courses.play.indexOf(scores);
+  compare.firstChild.textContent=item.variant?'Why these levels? ':'Compare examples ';
 }
 function toggleFile(on) {
   showFile=on;
@@ -100,10 +124,11 @@ function select(index){
   active=index;
   const item=items[active], d=drafts[active];
   if(Number.isNaN(d.budget))d.budget=1000000;
-  picker.selectedIndex=active;
+  picker.value=String(item.variant?items.indexOf(scores):active);
   badges();
+  showLevels();
   $('#fixture').hidden=!item.files;
-  $('#fixture-source').textContent=item.files?.['kn.ts']||'';
+  $('#fixture-source').scrollTop=0;
   toggleFile(false);
   $('#level').value=String(d.level);
   $('#budget').value=String(d.budget);
@@ -112,13 +137,19 @@ function select(index){
   clean();
   $('.task details').open=false;
   $('.exercise').hidden=$('.coach').hidden=!teach;
-  if(teach) lesson();
+  if(teach){
+    if(d.hit){
+      $('.waiting').hidden=true;
+      print(item.target??item.expected);
+    }
+    lesson();
+  }
   const tip=$('#tip');
   if(tip){
     tip.textContent=teach?'Match the expected output, then answer the question. This browser saves your progress.':item.prompt;
     const help=$('.under-lab>a');
-    help.href=item===scores?'/guide#levels':'/guide#host';
-    help.firstChild.textContent=item===scores?'Compare Caldril levels ':'Permissions and limits ';
+    help.href=item.variant?'/guide#levels':'/hosting#grants';
+    help.firstChild.textContent=item.variant?'Caldril level guide ':'Capabilities and grants ';
   }
 }
 function lesson(){
@@ -127,39 +158,55 @@ function lesson(){
   $('#goal').textContent=item.goal;
   $('.hint').textContent=item.hint;
   $('.quiz').hidden=!draft.hit;
-  $('#check-heading').textContent=draft.hit?'Your output matches. Now answer the question.':'Expected output  ·  '+(item.target??item.expected);
-  $('#question').textContent=item.question;
+  const heading=$('#check-heading');
   const group=$('.answers');
   group.replaceChildren();
-  feedback.textContent=draft.done?item.why:'';
-  $('#advance').hidden=!draft.done;
+  $('#question').textContent=item.question;
   $('#advance span').textContent=active===items.length-1?'Finish exercises':'Next exercise';
+  if(!draft.hit){
+    heading.textContent='Expected output  ·  '+(item.target??item.expected);
+    feedback.textContent='';
+    feedback.dataset.result='';
+    $('#advance').hidden=true;
+    return;
+  }
+  function showAnswer(){
+    const retry=!draft.done && draft.tried.length>0;
+    heading.textContent=draft.done?'Exercise complete.':retry?'Try another answer.':'Your output matches. Now answer the question.';
+    feedback.dataset.result=draft.done?'right':retry?'wrong':'';
+    feedback.textContent=draft.done?'Correct. '+item.why:retry?'Incorrect. '+item.retry:'';
+    if(draft.done)state('Complete','good');
+    else if(retry)state('Incorrect answer','error');
+    else state('Output matches','info');
+    $('#advance').hidden=!draft.done;
+    Array.from(group.children).forEach((button,index)=>{
+      const wrong=retry && draft.tried.includes(index);
+      button.disabled=draft.done;
+      button.classList.toggle('right',draft.done && index===item.answer);
+      button.classList.toggle('wrong',wrong);
+      if(wrong)button.setAttribute('aria-describedby','feedback');
+      else button.removeAttribute('aria-describedby');
+    });
+  }
   item.options.forEach((text,index)=>{
     const button=document.createElement('button');
     button.textContent=text;
-    button.disabled=draft.done;
-    if(draft.done&&index===item.answer)button.classList.add('right');
     button.onclick=()=>{
-      if(index!==item.answer) {
-        feedback.textContent='Try again. '+item.hint;
-        button.classList.add('wrong');
-        return;
-      }
-      draft.done=true;
-      if(!progress.includes(active))progress.push(active);
-      save();badges();
-      feedback.textContent='Correct. '+item.why;
-      for(const option of group.children)option.disabled=true;
-      button.classList.add('right');
-      $('#advance').hidden=false;
+      if(index===item.answer){
+        draft.done=true;
+        if(!progress.includes(active))progress.push(active);
+        save();badges();
+      } else if(!draft.tried.includes(index))draft.tried.push(index);
+      showAnswer();
     };
     group.append(button);
   });
+  showAnswer();
 }
 $('#advance').onclick=()=>{
-  if(active+1<items.length){select(active+1);lab.scrollIntoView({block:'start'});return}
+  if(active+1<items.length){choose(active+1);lab.scrollIntoView({block:'start'});return}
   const remaining=items.findIndex((_,i)=>!progress.includes(i));
-  if(remaining>=0){select(remaining);lab.scrollIntoView({block:'start'});return}
+  if(remaining>=0){choose(remaining);lab.scrollIntoView({block:'start'});return}
   $('#check-heading').textContent='You’ve finished all the exercises. Try your own code next.';
   $('.quiz').hidden=true;
   const link=document.createElement('a');
@@ -169,7 +216,7 @@ $('#advance').onclick=()=>{
 
 function setBusy(flag){
   busy=flag;
-  for(const control of all('.example-nav button, .example-picker select, #grant, #budget, #level, #reset, #fixture, #share'))control.disabled=flag;
+  for(const control of all('.example-nav button, .versions button, .example-picker select, #grant, #budget, #level, #reset, #fixture, #share'))control.disabled=flag;
   $('#run').hidden=$('#build-only').hidden=flag;
   $('#stop').hidden=!flag;
   editor.lock(flag);
@@ -218,22 +265,24 @@ function diagnose(message,diagnostics) {
 function finish(result){
   $('.loader').hidden=true;
   setBusy(false);
-  const {exit,error,output,instructions,runMs}=result;
-  const ok=exit===0&&!error;
-  const grant=error.includes('GrantMissing');
-  const limit=exit===3&&error.includes('instruction budget');
-  state(ok?'Success':grant?'Access denied':limit?'Limit reached':`Exit ${exit}`,ok?'good':'error');
-  let note=grant?'The program tried to print. Turn on Console access and run it again.':limit?'The program reached the instruction limit. Raise the limit or reduce the work, then run it again.':'';
-  if(ok&&!output) note='The program finished without printing anything.';
-  if(!ok&&!note) note='The program stopped while it was running.';
-  print(output.trimEnd(),error.trimEnd(),note,!(grant||limit));
-  if(note)$('#announcer').textContent=note;
-  $('#instructions').textContent=pretty(instructions)+' units · '+elapsed(runMs)+' run';
+  const item=items[active], draft=drafts[active];
+  const review=assessRun(item,draft,teach,result);
+  state(review.label,review.tone);
+  print(review.actual,result.error.trimEnd(),review.note,review.details);
+  if(review.compare){
+    const box=$('.comparison');
+    box.querySelector('span').textContent=teach?'Expected output':'Original example output';
+    box.querySelector('pre').textContent=review.expected;
+    box.hidden=false;
+  }
+  if(review.note)$('#announcer').textContent=review.note;
+  $('#instructions').textContent=pretty(result.instructions)+' units · '+elapsed(result.runMs)+' run';
   if(teach){
-    const d=drafts[active],x=items[active];
-    d.hit=ok&&output.trim()===(x.target??x.expected)&&(!x.off||d.allow&&d.source===x.src);
+    draft.hit=review.matched;
     lesson();
-    if(!d.hit && ok)$('#check-heading').textContent=x.off&&d.source!==x.src?'Reset the example, then turn on Console access.':'Try again. Expected output  ·  '+(x.target??x.expected);
+    if(review.tone==='mismatch')$('#check-heading').textContent=review.compare
+      ?'Your output differs. Expected output  ·  '+review.expected
+      :review.note;
   }
 }
 function connect(){
@@ -264,7 +313,7 @@ function connect(){
     }
     if(d.type==='built'){
       setBusy(false);$('.loader').hidden=true;
-      state('Compiled','good');
+      state('Compiled','info');
       print('','','Your program is ready. Download the .rmod file or select Compile & run.');
     }
     if(d.type==='done')finish(d);
@@ -277,7 +326,11 @@ function start(compileOnly) {
   if(!$('#budget').reportValidity())return;
   if(!d.source.trim()||d.source.length>32768){notify('Enter 1 to 32,768 characters.');return}
   clean();setBusy(true);$('.waiting').hidden=true;
-  if(teach){d.hit=false;lesson()}
+  if(teach){
+    d.hit=d.done=false;
+    d.tried=[];
+    lesson();
+  }
   loading(warmed?'Compiling TypeScript…':'Starting Caldril in your browser…');
   timeout=setTimeout(()=>halt('The compiler took too long to load. Check your network and retry.'),90000);
   try {
@@ -333,13 +386,35 @@ $('#copy-link').onclick=async()=>{
   try{await navigator.clipboard.writeText(field.value);chooser.close();notify('Copied to clipboard')}
   catch{field.select();$('#share-info').textContent='The browser blocked clipboard access. Copy the selected text manually.'}
 };
+function choose(index){
+  if(busy)return;
+  select(index);
+  if(embed)return;
+  const url=new URL(location.href);
+  if(url.hash.startsWith('#code='))url.hash='';
+  if(index===0)url.searchParams.delete('example');
+  else url.searchParams.set('example',String(index));
+  history.replaceState(null,'',url);
+}
 items.forEach((item,index)=>{
+  if(item.variant){
+    const button=document.createElement('button');
+    button.type='button';
+    button.value=String(index);
+    const name=document.createElement('strong'),level=document.createElement('span');
+    name.textContent=item.variant;
+    level.textContent=levelLabel(item);
+    button.append(name,level);
+    button.onclick=()=>choose(index);
+    versions.append(button);
+    if(item!==scores)return;
+  }
   const b=document.createElement('button');
   b.type='button';b.textContent=item.name;
-  b.onclick=()=>select(index);labels.append(b);
+  b.onclick=()=>choose(index);labels.append(b);
   picker.add(new Option(item.name,String(index)));
 });
-picker.onchange=()=>select(picker.selectedIndex);
+picker.onchange=()=>choose(Number(picker.value));
 $('#run kbd').textContent=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ ↵':'Ctrl ↵';
 function readLocation(){
   let index=Number(new URLSearchParams(location.search).get('example'));
@@ -348,7 +423,7 @@ function readLocation(){
     try {
       const shared=decodeProgram(location.hash,items.length);
       index=shared.index;
-      Object.assign(drafts[index],shared.draft,{done:false,hit:false});
+      Object.assign(drafts[index],shared.draft,{done:false,hit:false,tried:[]});
       notify('Someone shared this program with you. Check the code before you run it.');
       if(mode==='knowledge')lab.scrollIntoView({block:'start'});
     } catch {notify('Caldril could not open this link. The editor shows the original example.')}

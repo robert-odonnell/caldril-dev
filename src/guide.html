@@ -9,6 +9,11 @@
   <a href="#rules">Common errors</a>
   <a href="#agents">Rules for coding agents</a>
   <a href="#embed">Use Caldril in your app</a>
+  <p class="mini-label">Advanced topics</p>
+  <a href="/hosting#grants">Capabilities and grants</a>
+  <a href="/hosting#providers">Providers</a>
+  <a href="/hosting#services">Services</a>
+  <a href="/hosting#natives">Natives</a>
   <p class="mini-label">Reference</p>
   <a href="#trace">Trace a promise</a>
   <a href="#tools">Command-line tools</a>
@@ -56,6 +61,8 @@ earliest birth: 1788</pre></div>
     <h2>Set permissions and an instruction limit</h2>
     <p>The app that runs your program is called the <strong>host</strong>. The host chooses which services the program can use each time it runs. For example, <code>--allow console:write</code> lets the family tree program print. Leave that option out to see what happens when the program tries to print without permission.</p>
     <div class="snippet"><div>Terminal<button>@i(Copy) Copy</button></div><pre>./bin/caldril-run examples/familytree.rmod --allow console:write --max-instructions 1000000</pre></div>
+    <p>The standard runner can grant access to the console (<code>console</code>), files (<code>fs</code>), the clock (<code>clock</code>), program arguments (<code>args</code>) and child programs (<code>spawn</code>). An app can also register its own services.</p>
+    <a class="arrow-link" href="/hosting#grants">See all capabilities and choose grants for a run @i(ArrowRight)</a>
     <p>The instruction limit controls how much work the VM can do. Each instruction costs one or more units. Some operations cost more when they process more data. The time a program takes can vary from one computer to another.</p>
     <p>Replace <code>1000000</code> with <code>0</code> and run the command again. The VM stops before the first instruction.</p>
     <a class="arrow-link" href="/?example=3">Try an instruction limit in the playground @i(ArrowRight)</a>
@@ -65,7 +72,10 @@ earliest birth: 1788</pre></div>
     @levels
     <p>In the playground, use the <strong>Caldril level</strong> menu above the code. On the command line, use <code>--level 2</code>, <code>--level 3</code> or <code>--level 4</code>. If a check fails, Caldril shows an error and stops. It never switches levels on its own.</p>
     <p>Your app sets <a href="#host">permissions and the instruction limit</a> separately. Changing the Caldril level leaves both settings in place.</p>
-    <h3>Compare the same program at three levels</h3>
+    <h3>Compare three versions of the same program</h3>
+    <p>Open a version to try it in the playground. Each one prints <code>42</code> at the levels shown. Use the Caldril level menu to see why a stricter setting rejects it.</p>
+    <div class="level-examples">@levelExamples</div>
+    <h3>Try the changes yourself</h3>
     <p>This function returns the first score. If there are no scores, <code>?? 0</code> gives it a value of zero.</p>
     <div class="snippet"><div>scores.ts<button>@i(Copy) Copy</button></div><pre>@scores</pre></div>
     <a class="btn primary" href="/?example=@exampleIndex" target="_blank" rel="noopener">@i(Play) Try the scores example @i(ArrowUpRight)<span class="sr"> (opens in a new tab)</span></a>
@@ -106,6 +116,7 @@ earliest birth: 1788</pre></div>
   </section>
   <section id="embed">
     <h2>Run TypeScript inside your app</h2>
+    <p>Learn how to <a href="/hosting#providers">find providers</a>, <a href="/hosting#services">register services</a> or <a href="/hosting#natives">call native functions</a>.</p>
     <p>Choose the tools for your app. Give each program access to the services it needs. Check the exit code and any error messages when the program finishes.</p>
     <div class="listing">
       <a href="https://github.com/robert-odonnell/caldril-vm"><b>C++ host interface</b><span>Load a module and let it call services in your app.</span>@i(ArrowUpRight)</a>
